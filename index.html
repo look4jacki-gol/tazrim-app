@@ -1,0 +1,1877 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#06101f" />
+  <title>תזרים נייד • גרסה 1</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #06101f; --surface: #0a162b; --card: #0c1a33; --subtle: #102240; --hover: #142b50;
+      --border: rgba(96, 165, 250, 0.2); --border-strong: rgba(45, 212, 191, 0.35);
+      --text: #f1f5f9; --muted: #cbd5e1; --light: #94a3b8;
+      --primary: #60a5fa; --accent: #2dd4bf;
+      --income: #34d399; --income-soft: rgba(52, 211, 153, 0.14);
+      --expense: #fdba74; --expense-soft: rgba(253, 186, 116, 0.14);
+      --capital: #a78bfa; --capital-soft: rgba(167, 139, 250, 0.15);
+      --warning: #fbbf24; --danger: #fda4af; --danger-soft: rgba(244, 63, 94, 0.16);
+      --r: 18px; --nav-h: 66px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: system-ui, "Segoe UI", Roboto, "Noto Sans Hebrew", Arial, sans-serif;
+      font-size: 15px; line-height: 1.45; min-height: 100vh;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+      background:
+        radial-gradient(120% 60% at 100% 0%, rgba(45, 212, 191, 0.10), transparent 60%),
+        radial-gradient(90% 50% at 0% 10%, rgba(96, 165, 250, 0.10), transparent 60%),
+        var(--bg);
+      background-attachment: fixed;
+      overscroll-behavior-y: contain;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+    input, select, textarea { font: inherit; color: var(--text); }
+    .num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr; display: inline-block; }
+    .inc { color: var(--income); } .exp { color: var(--expense); } .cap { color: var(--capital); }
+    .muted { color: var(--light); } .small { font-size: 12.5px; }
+
+    /* top bar */
+    .top {
+      position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      background: rgba(6, 16, 31, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .logo { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--primary)); color: #04111f; font-weight: 800; font-size: 17px; }
+    .t1 { font-weight: 700; font-size: 16px; }
+    .t2 { font-size: 12px; color: var(--light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-chip { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted); max-width: 46vw; white-space: nowrap; overflow: hidden; }
+    .sync-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--light); flex: none; }
+    .sync-chip.ok .dot { background: var(--income); box-shadow: 0 0 8px var(--income); }
+    .sync-chip.busy .dot { background: var(--primary); animation: pulse 1s infinite; }
+    .sync-chip.warn .dot { background: var(--warning); }
+    .sync-chip.err .dot { background: var(--danger); }
+    .sync-chip.warn, .sync-chip.err { color: var(--text); border-color: rgba(251, 191, 36, 0.45); }
+    @keyframes pulse { 50% { opacity: 0.3; } }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--border); background: var(--surface); }
+    .icon-btn svg { width: 20px; height: 20px; }
+
+    main { max-width: 560px; margin: 0 auto; padding: 14px 16px 0; }
+    .card { background: linear-gradient(180deg, var(--card), var(--surface)); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 16px; margin-bottom: 14px; }
+    .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .card h3 .spacer { flex: 1; }
+    .link { color: var(--primary); font-size: 13px; font-weight: 600; }
+    .banner { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px; display: flex; gap: 10px; align-items: center;
+      background: rgba(251, 191, 36, 0.10); border: 1px solid rgba(251, 191, 36, 0.38); }
+    .banner.info { background: rgba(96, 165, 250, 0.10); border-color: var(--border); }
+    .banner .grow { flex: 1; }
+
+    /* hero gauge */
+    .hero { text-align: center; padding: 14px 12px 16px; position: relative; overflow: hidden; }
+    .hero .glow { position: absolute; inset: -40% -20% auto; height: 120%; background: radial-gradient(closest-side, rgba(45,212,191,0.16), transparent); pointer-events: none; }
+    .gauge { width: 100%; max-width: 330px; display: block; margin: 0 auto; }
+    .needle { transition: transform 1.3s cubic-bezier(.2,.9,.25,1.15); }
+    .hero-label { font-size: 13px; color: var(--light); margin-top: 2px; }
+    .hero-value { font-size: 34px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
+    .hero-sub { margin-top: 12px; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; padding: 6px 12px; border-radius: 99px; background: var(--subtle); border: 1px solid var(--border); }
+
+    .twin { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .twin .card { margin: 0; text-align: center; padding: 14px 10px; }
+    .ring { width: 108px; height: 108px; display: block; margin: 0 auto 4px; }
+    .ring-track { fill: none; stroke: var(--subtle); stroke-width: 10; }
+    .ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1); }
+    .ring-wrap { position: relative; }
+    .ring-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--light); }
+    .ring-center b { display: block; font-size: 15px; color: var(--text); }
+    .stat-title { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .stat-big { font-size: 20px; font-weight: 800; }
+
+    .rows { display: flex; flex-direction: column; }
+    .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(96,165,250,0.10); }
+    .row:first-child { border-top: 0; }
+    .row .lbl { flex: 1; min-width: 0; }
+    .row .lbl .s { font-size: 12px; color: var(--light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .amt { font-weight: 700; white-space: nowrap; }
+    .row.tap:active { background: var(--hover); }
+    .bar { height: 6px; border-radius: 99px; background: var(--subtle); overflow: hidden; margin-top: 6px; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--expense); transition: width 1s ease; }
+    .bar.inc > i { background: var(--income); }
+
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi { background: var(--subtle); border-radius: 14px; padding: 10px 8px; text-align: center; }
+    .kpi .k { font-size: 11.5px; color: var(--light); }
+    .kpi .v { font-size: 15.5px; font-weight: 800; margin-top: 2px; }
+
+    /* month nav */
+    .monthnav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .monthnav .cur { flex: 1; text-align: center; font-size: 18px; font-weight: 700; }
+    .chev { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-size: 20px; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+    .chip.on { background: linear-gradient(135deg, rgba(45,212,191,0.25), rgba(96,165,250,0.25)); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+    .chip.add { border-style: dashed; color: var(--primary); }
+    .wrap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .cat { border-top: 1px solid rgba(96,165,250,0.10); }
+    .cat:first-child { border-top: 0; }
+    .cat-head { display: flex; align-items: center; gap: 10px; padding: 11px 0; width: 100%; text-align: right; }
+    .cat-head .lbl { flex: 1; min-width: 0; }
+    .cat-head .arrow { color: var(--light); transition: transform .2s; font-size: 12px; }
+    .cat.open > .cat-head .arrow { transform: rotate(-90deg); }
+    .cat-body { display: none; padding: 0 0 8px; }
+    .cat.open > .cat-body { display: block; }
+    .sub { margin: 0 0 6px; padding: 8px 12px; border-radius: 12px; background: var(--subtle); }
+    .sub-head { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+    .tx { display: flex; gap: 10px; align-items: center; padding: 8px 0; width: 100%; text-align: right; border-top: 1px dashed rgba(148,163,184,0.15); }
+    .tx:first-of-type { border-top: 0; }
+    .tx .lbl { flex: 1; min-width: 0; font-size: 13.5px; }
+    .tx .lbl .s { font-size: 11.5px; color: var(--light); }
+    .badge { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: var(--hover); color: var(--muted); margin-inline-start: 4px; }
+    .badge.cap { background: var(--capital-soft); color: var(--capital); }
+
+    /* charts */
+    .chart { width: 100%; display: block; }
+    .legend { display: flex; gap: 14px; justify-content: center; font-size: 12px; color: var(--light); margin-top: 6px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 5px; vertical-align: -1px; }
+
+    /* search */
+    .search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 0 12px; margin-bottom: 10px; }
+    .search-box input { flex: 1; background: none; border: 0; outline: none; padding: 12px 0; font-size: 15px; }
+    .field-label { font-size: 12.5px; color: var(--light); margin: 10px 0 6px; }
+    select.sel, input.inp, textarea.inp { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 15px; outline: none; }
+    select.sel:focus, input.inp:focus, textarea.inp:focus { border-color: var(--accent); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .result-total { font-size: 30px; font-weight: 800; }
+
+    /* bottom nav */
+    nav.bottom {
+      position: fixed; bottom: 0; inset-inline: 0; z-index: 40; height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center;
+      background: rgba(8, 18, 36, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+    nav.bottom button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; color: var(--light); height: 100%; justify-content: center; }
+    nav.bottom button svg { width: 23px; height: 23px; }
+    nav.bottom button.on { color: var(--accent); }
+    nav.bottom .fab { width: 60px; height: 60px; border-radius: 20px; margin: -26px auto 0; font-size: 32px; font-weight: 300; color: #04111f;
+      background: linear-gradient(135deg, var(--accent), var(--primary)); box-shadow: 0 10px 26px rgba(45, 212, 191, 0.35), 0 0 0 5px var(--bg); }
+    nav.bottom .fab.hidden { visibility: hidden; }
+
+    /* sheet */
+    .sheet-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.6); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain;
+      background: var(--surface); border-top: 1px solid var(--border-strong); border-radius: 22px 22px 0 0;
+      padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1);
+      max-width: 560px; margin: 0 auto; }
+    .sheet.open { transform: translateY(0); }
+    .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--hover); margin: 4px auto 10px; }
+    .sheet h2 { margin: 4px 0 12px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .sheet h2 .x { margin-inline-start: auto; width: 34px; height: 34px; border-radius: 10px; background: var(--subtle); font-size: 18px; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 4px; gap: 4px; }
+    .seg button { padding: 10px; border-radius: 10px; font-weight: 700; color: var(--light); }
+    .seg button.on.e { background: var(--expense-soft); color: var(--expense); }
+    .seg button.on.i { background: var(--income-soft); color: var(--income); }
+    .amount-input { width: 100%; text-align: center; font-size: 38px; font-weight: 800; background: none; border: 0; border-bottom: 2px solid var(--border); padding: 10px 0 6px; outline: none; direction: ltr; }
+    .amount-input:focus { border-color: var(--accent); }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: 14px; font-weight: 700; font-size: 16px; }
+    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--primary)); color: #04111f; }
+    .btn.ghost { border: 1px solid var(--border); background: var(--subtle); }
+    .btn.danger { border: 1px solid rgba(244,63,94,0.4); background: var(--danger-soft); color: var(--danger); }
+    .btn + .btn { margin-top: 10px; }
+    .btn:disabled { opacity: .5; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--subtle); margin-top: 10px; }
+    .switch { position: relative; width: 46px; height: 26px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--hover); transition: .2s; }
+    .switch span::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--light); transition: .2s; }
+    .switch input:checked + span { background: rgba(45, 212, 191, 0.4); }
+    .switch input:checked + span::after { right: 23px; background: var(--accent); }
+    .stepper { display: flex; align-items: center; gap: 10px; }
+    .stepper button { width: 38px; height: 38px; border-radius: 12px; background: var(--subtle); border: 1px solid var(--border); font-size: 20px; }
+    .stepper .v { min-width: 34px; text-align: center; font-weight: 700; font-size: 17px; }
+    .hint { font-size: 12.5px; color: var(--warning); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+    .detail-amt { font-size: 32px; font-weight: 800; text-align: center; margin: 6px 0 2px; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(96,165,250,0.10); font-size: 14px; }
+    .kv span:first-child { color: var(--light); }
+    .kv span:last-child { text-align: left; }
+
+    .toast { position: fixed; z-index: 80; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px); transform: translate(-50%, 20px);
+      background: #0f2a4a; border: 1px solid var(--border-strong); color: var(--text); padding: 10px 16px; border-radius: 14px; font-size: 14px;
+      opacity: 0; pointer-events: none; transition: .25s; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .empty { text-align: center; color: var(--light); padding: 26px 10px; }
+    .fade-in { animation: fadeIn .35s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">₪</div>
+      <div style="min-width:0">
+        <div class="t1">תזרים אישי</div>
+        <div class="t2" id="todayLabel"></div>
+      </div>
+    </div>
+    <button class="sync-chip" id="syncChip" data-act="sync-chip"><span class="dot"></span><span id="syncText">טוען…</span></button>
+    <button class="icon-btn" data-act="settings" aria-label="הגדרות">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main id="view"></main>
+
+  <nav class="bottom">
+    <button data-act="tab" data-v="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg>
+      <span>בית</span></button>
+    <button data-act="tab" data-v="month">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+      <span>חודש</span></button>
+    <button class="fab" data-act="add" id="fabBtn" aria-label="הוספת תנועה">+</button>
+    <button data-act="tab" data-v="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <span>שליפה</span></button>
+    <button data-act="tab" data-v="year">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>
+      <span>שנה</span></button>
+  </nav>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" data-act="close-sheet"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></section>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden />
+
+  <script>
+    "use strict";
+    // =====================================================================================
+    //  תזרים נייד — the phone version of the personal finance app.
+    //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
+    //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
+    // =====================================================================================
+    const APP_VERSION = 1;
+    const GOOGLE_CLIENT_ID = "";   // filled in during the Google setup (Google Cloud → OAuth client, type "Web")
+    const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+    const DATA_FILE_NAME = "finance_data.json";
+    const K = {
+      local: "pfm_m_local",       // the data as shown on this phone (including changes not yet uploaded)
+      base: "pfm_m_base",         // the file content as it was at the last successful sync (for safe merging)
+      dirty: "pfm_m_dirty",       // "1" = there are changes on this phone that are not in Drive yet
+      file: "pfm_m_file",         // {id, name, canEdit}
+      token: "pfm_m_token",
+      email: "pfm_m_email",
+      lastSync: "pfm_m_lastsync",
+      prev: "pfm_m_prev",         // the Drive content just before this phone's last upload (emergency copy)
+      lastPay: "pfm_m_lastpay"
+    };
+
+    // ===ENGINE-START===
+    // Copied automatically from Personal_Finance_Manager34.html by tools/mobile/sync_engine.js — do not edit here.
+
+    const HEBREW_MONTHS = [
+      "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
+      "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"
+    ];
+
+    const DEFAULT_EXPENSE_CATEGORIES = {
+      "ביטוחים": ["ביטוח דירה", "ביטוח רכב", "ביטוח בריאות", "ביטוח חיים"],
+      "רכב ותחבורה": ["דלק", "טיפולים ומוסך", "טסט ורישוי", "כביש 6 וחניה"],
+      "מזון וסופר": ["קניות בסופר", "ירקות ופירות", "מאפייה ובשר"],
+      "דיור וחשבונות": ["ארנונה", "חשמל", "מים", "ועד בית", "גז"],
+      "תקשורת ומנויים": ["סלולר", "אינטרנט וטלוויזיה", "נטפליקס / מנויים"],
+      "בריאות וספורט": ["קופת חולים ותרופות", "חדר כושר / אימונים"],
+      "קניות לבית": ["ריהוט וציוד", "תחזוקה ותיקונים"],
+      "פנאי ומסעדות": ["מסעדות ובתי קפה", "קולנוע והופעות", "חופשות וטיולים"]
+    };
+
+    const DEFAULT_INCOME_CATEGORIES = {
+      "משכורות ופנסיה": ["משכורת", "פנסיה / גמלה"],
+      "הכנסות נוספות": ["הפקדת צ'קים", "הכנסות מביט / פייבוקס", "שכר דירה", "החזרים וזיכויים"]
+    };
+
+    const DEFAULT_PAYMENT_METHODS = [
+      "אשראי ויזה",
+      "אשראי מקס",
+      "מזומן",
+      "הוראת קבע",
+      "העברה בנקאית",
+      "ביט / פייבוקס"
+    ];
+
+    function getTodayLocalDateStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function alignDateToYearMonth(currentDateStr, targetYm) {
+      if (!targetYm || !targetYm.includes("-")) return currentDateStr || getTodayLocalDateStr();
+      const [tyStr, tmStr] = targetYm.split("-");
+      const ty = Number(tyStr);
+      const tm = Number(tmStr);
+      let dayNum = new Date().getDate();
+      if (currentDateStr && currentDateStr.includes("-")) {
+        const parts = currentDateStr.split("-");
+        if (parts.length === 3 && !isNaN(Number(parts[2]))) {
+          dayNum = Number(parts[2]);
+        }
+      }
+      const maxDayInMonth = new Date(ty, tm, 0).getDate();
+      const clampedDay = Math.min(dayNum, maxDayInMonth);
+      return `${tyStr}-${tmStr}-${String(clampedDay).padStart(2, "0")}`;
+    }
+
+    function formatYearMonth(year, monthIndex0) {
+      return `${year}-${String(monthIndex0 + 1).padStart(2, "0")}`;
+    }
+
+    function parseYearMonth(ym) {
+      const [y, m] = String(ym).split("-").map(Number);
+      return { year: y, monthIndex0: (m || 1) - 1 };
+    }
+
+    function addMonthsToYm(ym, offset) {
+      const { year, monthIndex0 } = parseYearMonth(ym);
+      const total = year * 12 + monthIndex0 + offset;
+      const ny = Math.floor(total / 12);
+      const nm = ((total % 12) + 12) % 12;
+      return formatYearMonth(ny, nm);
+    }
+
+    function formatCurrency(val) {
+      const n = Number(val) || 0;
+      const abs = Math.abs(n).toLocaleString("he-IL", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      return (n < -0.005 ? "-" : "") + abs + " ₪";
+    }
+
+    function formatSignedCurrency(val) {
+      const n = Number(val) || 0;
+      const abs = Math.abs(n).toLocaleString("he-IL", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      if (n > 0.005) return "+" + abs + " ₪";
+      if (n < -0.005) return "-" + abs + " ₪";
+      return "0 ₪";
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function ensureYearExists(year) {
+      const yStr = String(year);
+      if (!appData.yearlySettings[yStr]) {
+        appData.yearlySettings[yStr] = { openingBalance: 0, openingManual: false };
+      }
+    }
+
+    function yearHasData(year) {
+      const yStr = String(year);
+      if (appData.yearlySettings[yStr]?.openingManual) return true;
+      for (let m = 0; m < 12; m++) {
+        const ym = formatYearMonth(year, m);
+        if (appData.monthlyBankOutflows[ym] !== undefined && appData.monthlyBankOutflows[ym] !== null) return true;
+        const md = getYearMonthData(year, m);
+        if (md.incomeTotal > 0 || md.itemizedExpenseTotal > 0 || md.capitalNet !== 0) return true;
+      }
+      return false;
+    }
+
+    function getYearClosingBalance(year) {
+      const info = getOpeningBalanceInfo(year);
+      let bal = info.value;
+      for (let m = 0; m < 12; m++) {
+        const md = getYearMonthData(year, m);
+        bal += md.netFlow + md.capitalNet;
+      }
+      return bal;
+    }
+
+    function getOpeningBalanceInfo(year) {
+      const yStr = String(year);
+      ensureYearExists(year);
+      const settings = appData.yearlySettings[yStr];
+
+      if (settings.openingManual) {
+        return { value: Number(settings.openingBalance) || 0, isAutoCarried: false, sourceYear: null };
+      }
+
+      const prevYear = year - 1;
+      if (yearHasData(prevYear)) {
+        return {
+          value: getYearClosingBalance(prevYear),
+          isAutoCarried: true,
+          sourceYear: prevYear
+        };
+      }
+
+      return { value: Number(settings.openingBalance) || 0, isAutoCarried: false, sourceYear: null };
+    }
+
+    function getTransactionInstallmentStats(tx, targetYear, targetMonthIndex0) {
+      const start = parseYearMonth(tx.startMonth);
+      const startTotalMonths = start.year * 12 + start.monthIndex0;
+      const targetTotalMonths = targetYear * 12 + targetMonthIndex0;
+      const diff = targetTotalMonths - startTotalMonths;
+      const count = Math.max(1, Number(tx.installmentsCount) || 1);
+      const monthlyAmount = (Number(tx.totalAmount) || 0) / count;
+
+      const isActiveInMonth = diff >= 0 && diff < count;
+      const currentInstallment = isActiveInMonth ? diff + 1 : 0;
+
+      const paidCount = Math.min(count, Math.max(0, diff + 1));
+      const paidAmount = paidCount * monthlyAmount;
+      const remainingAmount = Math.max(0, (Number(tx.totalAmount) || 0) - paidAmount);
+      const endYm = addMonthsToYm(tx.startMonth, count - 1);
+
+      return {
+        isActiveInMonth,
+        monthlyAmount,
+        currentInstallment,
+        totalInstallments: count,
+        paidCount,
+        paidAmount,
+        remainingAmount,
+        endYm
+      };
+    }
+
+    function getYearMonthData(year, monthIndex0) {
+      const ym = formatYearMonth(year, monthIndex0);
+      const expenseItems = [];
+      const incomeItems = [];
+      const capitalItems = [];
+
+      appData.transactions.forEach(tx => {
+        if (tx.type === "expense") {
+          const stats = getTransactionInstallmentStats(tx, year, monthIndex0);
+          if (stats.isActiveInMonth) {
+            const row = { tx, monthlyAmount: stats.monthlyAmount, stats };
+            if (tx.isCapital) capitalItems.push(row);
+            else expenseItems.push(row);
+          }
+        } else if (tx.type === "income") {
+          const parsed = parseYearMonth(tx.startMonth);
+          if (parsed.year === year && parsed.monthIndex0 === monthIndex0) {
+            const row = { tx, monthlyAmount: Number(tx.totalAmount) || 0 };
+            if (tx.isCapital) capitalItems.push(row);
+            else incomeItems.push(row);
+          }
+        }
+      });
+
+      const itemizedExpenseTotal = expenseItems.reduce((s, item) => s + item.monthlyAmount, 0);
+      const incomeTotal = incomeItems.reduce((s, item) => s + item.monthlyAmount, 0);
+      const capitalIncome = capitalItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
+      const capitalExpense = capitalItems.filter(r => r.tx.type === "expense").reduce((s, r) => s + r.monthlyAmount, 0);
+      const capitalNet = capitalIncome - capitalExpense;
+
+      const rawBankOutflow = appData.monthlyBankOutflows[ym];
+      const hasBankOutflow = rawBankOutflow !== undefined && rawBankOutflow !== null && rawBankOutflow !== "";
+      const bankOutflow = hasBankOutflow ? Number(rawBankOutflow) : 0;
+
+      // v31: the bank outflow includes capital payments too, so reconciliation subtracts ALL itemized
+      // expenses (current + capital) — same rule as version 28. Avoids counting a capital payment twice.
+      const itemizedAllTotal = itemizedExpenseTotal + capitalExpense;
+      let generalExpense = 0;
+      let varianceNegative = 0;
+      if (hasBankOutflow) {
+        const diff = Math.round((bankOutflow - itemizedAllTotal) * 100) / 100;
+        if (diff >= 0) {
+          generalExpense = diff;
+        } else {
+          varianceNegative = Math.abs(diff);
+        }
+      }
+
+      const expenseTotal = itemizedExpenseTotal + generalExpense;
+      const netFlow = incomeTotal - expenseTotal;
+
+      return {
+        ym,
+        year,
+        monthIndex0,
+        expenseItems,
+        incomeItems,
+        capitalItems,
+        capitalIncome,
+        capitalExpense,
+        capitalNet,
+        itemizedExpenseTotal,
+        itemizedAllTotal,
+        hasBankOutflow,
+        bankOutflow,
+        generalExpense,
+        varianceNegative,
+        expenseTotal,
+        incomeTotal,
+        netFlow
+      };
+    }
+
+    function getElapsedMonthsCount(year) {
+      if (year < REAL_CURRENT_YEAR) return 12;
+      if (year > REAL_CURRENT_YEAR) return 1;
+      // v33: "since start of year" stops at the current month. Future months that already have
+      // payments recorded in advance (recurring / installments) are forecasts, not part of year-to-date.
+      return REAL_CURRENT_MONTH_INDEX + 1;
+    }
+
+    function getChargeDate(tx, year, monthIndex0) {
+      let day = 1;
+      if (tx.transactionDate && /^\d{4}-\d{2}-\d{2}/.test(tx.transactionDate)) {
+        day = Number(tx.transactionDate.slice(8, 10)) || 1;
+      }
+      const daysInMonth = new Date(year, monthIndex0 + 1, 0).getDate();
+      day = Math.min(Math.max(1, day), daysInMonth);
+      return `${year}-${String(monthIndex0 + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function getBalanceAsOfToday(year) {
+      const todayStr = getTodayLocalDateStr();
+      const opening = getOpeningBalanceInfo(year).value;
+      const futureItems = [];
+      let balance = opening;
+      let futureNet = 0;
+
+      for (let m = 0; m < 12; m++) {
+        const md = getYearMonthData(year, m);
+        const lastDayStr = getChargeDate({ transactionDate: "0000-00-31" }, year, m);
+        const rows = [
+          ...md.incomeItems.map(r => ({ ...r, sign: 1 })),
+          ...md.expenseItems.map(r => ({ ...r, sign: -1 })),
+          ...md.capitalItems.map(r => ({ ...r, sign: r.tx.type === "income" ? 1 : -1 }))
+        ];
+        rows.forEach(r => {
+          const date = getChargeDate(r.tx, year, m);
+          const amt = r.sign * r.monthlyAmount;
+          if (date <= todayStr) {
+            balance += amt;
+          } else {
+            futureNet += amt;
+            futureItems.push({ tx: r.tx, date, amount: r.monthlyAmount, sign: r.sign, stats: r.stats });
+          }
+        });
+        // "general" expense comes from a bank statement the user typed in — it counts from the start of that month
+        if (md.generalExpense > 0) {
+          const monthStart = `${year}-${String(m + 1).padStart(2, "0")}-01`;
+          if (monthStart <= todayStr) balance -= md.generalExpense;
+          else {
+            futureNet -= md.generalExpense;
+            futureItems.push({ tx: { category: "הוצאות כללי (עו\"ש)", subCategory: "הפרש עו\"ש", type: "expense" }, date: lastDayStr, amount: md.generalExpense, sign: -1 });
+          }
+        }
+      }
+
+      futureItems.sort((a, b) => a.date.localeCompare(b.date));
+      const r2 = n => Math.round(n * 100) / 100;
+      const futureExpense = futureItems.filter(i => i.sign < 0).reduce((s, i) => s + i.amount, 0);
+      const futureIncome = futureItems.filter(i => i.sign > 0).reduce((s, i) => s + i.amount, 0);
+      return {
+        todayStr,
+        balance: r2(balance),
+        futureItems,
+        futureNet: r2(futureNet),
+        futureExpense: r2(futureExpense),
+        futureIncome: r2(futureIncome),
+        yearEndBalance: r2(balance + futureNet),
+        isPastYear: year < REAL_CURRENT_YEAR,
+        isFutureYear: year > REAL_CURRENT_YEAR
+      };
+    }
+
+    function formatDayMonthHe(dateStr) {
+      const [y, m, d] = String(dateStr).split("-").map(Number);
+      return `${d} ב${HEBREW_MONTHS[(m || 1) - 1]}`;
+    }
+
+    function getCategoryYtdSum(catName, year, cutoffMonthIdx) {
+      let sum = 0;
+      for (let m = 0; m <= cutoffMonthIdx; m++) {
+        const md = getYearMonthData(year, m);
+        md.expenseItems.forEach(item => {
+          if (item.tx.category === catName) {
+            sum += item.monthlyAmount;
+          }
+        });
+      }
+      return sum;
+    }
+
+    function getSubCategoryYtdSum(catName, subName, year, cutoffMonthIdx) {
+      let sum = 0;
+      for (let m = 0; m <= cutoffMonthIdx; m++) {
+        const md = getYearMonthData(year, m);
+        md.expenseItems.forEach(item => {
+          if (item.tx.category === catName && (item.tx.subCategory || "כללי") === subName) {
+            sum += item.monthlyAmount;
+          }
+        });
+      }
+      return sum;
+    }
+
+    function getGeneralExpenseYtdSum(year, cutoffMonthIdx) {
+      let sum = 0;
+      for (let m = 0; m <= cutoffMonthIdx; m++) {
+        sum += getYearMonthData(year, m).generalExpense;
+      }
+      return sum;
+    }
+
+    function syncAllDictionariesFromTransactions() {
+      appData.transactions.forEach(tx => {
+        const dictKey = tx.type === "income" ? "incomeCategories" : "expenseCategories";
+        if (tx.category) {
+          if (!appData.dictionaries[dictKey][tx.category]) {
+            appData.dictionaries[dictKey][tx.category] = [];
+          }
+          if (tx.subCategory && tx.subCategory !== "כללי" && !appData.dictionaries[dictKey][tx.category].includes(tx.subCategory)) {
+            appData.dictionaries[dictKey][tx.category].push(tx.subCategory);
+          }
+        }
+        if (tx.paymentMethod && !appData.dictionaries.paymentMethods.includes(tx.paymentMethod)) {
+          appData.dictionaries.paymentMethods.push(tx.paymentMethod);
+        }
+      });
+    }
+
+    function mergeLoadedData(parsed) {
+      if (!parsed || typeof parsed !== "object") return;
+      appData.version = parsed.version || 1;
+      appData.yearlySettings = parsed.yearlySettings || {};
+      appData.monthlyBankOutflows = parsed.monthlyBankOutflows || {};
+      appData.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+      const d = parsed.dictionaries || {};
+      appData.dictionaries = {
+        expenseCategories: d.expenseCategories || JSON.parse(JSON.stringify(DEFAULT_EXPENSE_CATEGORIES)),
+        incomeCategories: d.incomeCategories || JSON.parse(JSON.stringify(DEFAULT_INCOME_CATEGORIES)),
+        paymentMethods: Array.isArray(d.paymentMethods) && d.paymentMethods.length ? d.paymentMethods : [...DEFAULT_PAYMENT_METHODS]
+      };
+      syncAllDictionariesFromTransactions();
+    }
+    // ===ENGINE-END===
+
+    // ==================== STATE ====================
+    let appData = {
+      version: 1, yearlySettings: {}, monthlyBankOutflows: {}, transactions: [],
+      dictionaries: {
+        expenseCategories: JSON.parse(JSON.stringify(DEFAULT_EXPENSE_CATEGORIES)),
+        incomeCategories: JSON.parse(JSON.stringify(DEFAULT_INCOME_CATEGORIES)),
+        paymentMethods: [...DEFAULT_PAYMENT_METHODS]
+      }
+    };
+    const now = new Date();
+    const REAL_CURRENT_YEAR = now.getFullYear();
+    const REAL_CURRENT_MONTH_INDEX = now.getMonth();
+    const GENERAL_LABEL = "הוצאות כללי (עו״ש)";
+
+    const ui = {
+      tab: "home",
+      mYear: REAL_CURRENT_YEAR, mIdx: REAL_CURRENT_MONTH_INDEX,
+      yYear: REAL_CURRENT_YEAR,
+      open: new Set(),
+      q: { text: "", type: "expense", cat: "", sub: "", period: "ytd", from: "", to: "", withCapital: false }
+    };
+    let sync = { state: "none", msg: "", fileName: "", canEdit: true, busy: null, timer: null };
+
+    // ==================== 3-WAY MERGE (same function in the PC app) ====================
+    // base = the file as both sides last knew it, mine = this device, theirs = the file now.
+    // For every transaction / month / setting: whoever changed it wins; if both changed it, "mine" wins.
+    // A deletion is kept unless the other side edited that same item.
+    // ===MERGE-START===
+    function mergeThree(base, mine, theirs) {
+      const empty = { transactions: [], monthlyBankOutflows: {}, yearlySettings: {}, dictionaries: {} };
+      base = base || empty; mine = mine || empty; theirs = theirs || empty;
+      const S = v => (v === undefined ? undefined : JSON.stringify(v));
+      const pick = (b, m, t) => {
+        const sb = S(b), sm = S(m), st = S(t);
+        if (sm === sb) return t;            // I did not touch it → take theirs (also a deletion)
+        if (st === sb) return m;            // they did not touch it → take mine
+        if (m === undefined) return t;      // I deleted, they edited → keep their edit
+        return m;                           // both changed → mine
+      };
+      const byId = arr => { const map = new Map(); (arr || []).forEach(t => { if (t && t.id) map.set(t.id, t); }); return map; };
+      const B = byId(base.transactions), M = byId(mine.transactions), T = byId(theirs.transactions);
+      const order = [];
+      const seen = new Set();
+      (theirs.transactions || []).forEach(t => { if (t && t.id && !seen.has(t.id)) { seen.add(t.id); order.push(t.id); } });
+      (mine.transactions || []).forEach(t => { if (t && t.id && !seen.has(t.id)) { seen.add(t.id); order.push(t.id); } });
+      B.forEach((_, id) => { if (!seen.has(id)) { seen.add(id); order.push(id); } });
+      const transactions = [];
+      order.forEach(id => { const v = pick(B.get(id), M.get(id), T.get(id)); if (v !== undefined) transactions.push(v); });
+
+      const mergeKeyed = (b, m, t) => {
+        b = b || {}; m = m || {}; t = t || {};
+        const out = {};
+        const keys = new Set([...Object.keys(t), ...Object.keys(m), ...Object.keys(b)]);
+        keys.forEach(k => { const v = pick(b[k], m[k], t[k]); if (v !== undefined) out[k] = v; });
+        return out;
+      };
+      const bd = base.dictionaries || {}, md = mine.dictionaries || {}, td = theirs.dictionaries || {};
+      let paymentMethods = pick(bd.paymentMethods, md.paymentMethods, td.paymentMethods);
+      if (S(md.paymentMethods) !== S(bd.paymentMethods) && S(td.paymentMethods) !== S(bd.paymentMethods)) {
+        paymentMethods = [...new Set([...(td.paymentMethods || []), ...(md.paymentMethods || [])])];
+      }
+      return {
+        ...theirs,
+        yearlySettings: mergeKeyed(base.yearlySettings, mine.yearlySettings, theirs.yearlySettings),
+        monthlyBankOutflows: mergeKeyed(base.monthlyBankOutflows, mine.monthlyBankOutflows, theirs.monthlyBankOutflows),
+        transactions,
+        dictionaries: {
+          ...td,
+          expenseCategories: mergeKeyed(bd.expenseCategories, md.expenseCategories, td.expenseCategories),
+          incomeCategories: mergeKeyed(bd.incomeCategories, md.incomeCategories, td.incomeCategories),
+          paymentMethods: paymentMethods || []
+        }
+      };
+    }
+    // ===MERGE-END===
+
+    // ==================== SMALL HELPERS ====================
+    const $ = id => document.getElementById(id);
+    const r2 = n => Math.round(n * 100) / 100;
+    function fmt0(n) {
+      const v = Math.round(Number(n) || 0);
+      return (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("he-IL") + " ₪";
+    }
+    const money = (n, cls = "") => `<span class="num ${cls}">${formatCurrency(n)}</span>`;
+    const money0 = (n, cls = "") => `<span class="num ${cls}">${fmt0(n)}</span>`;
+    const esc = s => escapeHtml(s);
+    function loadJSON(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
+    function saveJSON(key, v) { try { localStorage.setItem(key, typeof v === "string" ? v : JSON.stringify(v)); return true; } catch (e) { return false; } }
+    function monthName(y, m) { return `${HEBREW_MONTHS[m]} ${y}`; }
+    function shortMonth(m) { return HEBREW_MONTHS[m].slice(0, 3) + "׳"; }
+    function toast(msg, ms = 2600) {
+      const t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+    }
+    function canEdit() { return sync.canEdit !== false; }
+    function fmtDate(d) { if (!d) return ""; const [y, m, dd] = d.split("-"); return `${Number(dd)}.${Number(m)}.${String(y).slice(2)}`; }
+    function timeAgo(ts) {
+      if (!ts) return "אף פעם";
+      const s = Math.round((Date.now() - ts) / 1000);
+      if (s < 60) return "הרגע";
+      if (s < 3600) return `לפני ${Math.round(s / 60)} דק׳`;
+      if (s < 86400) return `לפני ${Math.round(s / 3600)} שע׳`;
+      return new Date(ts).toLocaleDateString("he-IL");
+    }
+    function usageCounts(field, filterFn = () => true) {
+      const c = {};
+      appData.transactions.forEach(t => { if (filterFn(t) && t[field]) c[t[field]] = (c[t[field]] || 0) + 1; });
+      return c;
+    }
+    function yearsWithData() {
+      const ys = new Set([REAL_CURRENT_YEAR]);
+      Object.keys(appData.yearlySettings || {}).forEach(y => ys.add(Number(y)));
+      Object.keys(appData.monthlyBankOutflows || {}).forEach(k => ys.add(Number(k.slice(0, 4))));
+      appData.transactions.forEach(t => { if (t.startMonth) ys.add(Number(t.startMonth.slice(0, 4))); });
+      return [...ys].filter(y => y > 2000 && yearHasDataSafe(y)).sort((a, b) => b - a);
+    }
+    function yearHasDataSafe(y) { return y === REAL_CURRENT_YEAR || yearHasData(y); }
+
+    // income / expenses that ALREADY happened (charge date has arrived) — same rule as the bank balance
+    function getToDateTotals(year) {
+      const today = getTodayLocalDateStr();
+      let inc = 0, itemized = 0, general = 0, capIn = 0, capOut = 0;
+      for (let m = 0; m < 12; m++) {
+        const md = getYearMonthData(year, m);
+        md.incomeItems.forEach(r => { if (getChargeDate(r.tx, year, m) <= today) inc += r.monthlyAmount; });
+        md.expenseItems.forEach(r => { if (getChargeDate(r.tx, year, m) <= today) itemized += r.monthlyAmount; });
+        md.capitalItems.forEach(r => {
+          if (getChargeDate(r.tx, year, m) <= today) { if (r.tx.type === "income") capIn += r.monthlyAmount; else capOut += r.monthlyAmount; }
+        });
+        if (md.generalExpense > 0 && `${year}-${String(m + 1).padStart(2, "0")}-01` <= today) general += md.generalExpense;
+      }
+      return { inc: r2(inc), exp: r2(itemized + general), itemized: r2(itemized), general: r2(general), capIn: r2(capIn), capOut: r2(capOut) };
+    }
+
+    // ==================== LOCAL SAVE ====================
+    function saveLocal() {
+      const ok = saveJSON(K.local, JSON.stringify(appData));
+      if (!ok) toast("⚠️ אין מקום לשמור בטלפון");
+    }
+    function isDirty() { return localStorage.getItem(K.dirty) === "1"; }
+    function setDirty(v) { try { localStorage.setItem(K.dirty, v ? "1" : "0"); } catch (e) {} }
+    function commitChange(msg) {
+      saveLocal();
+      setDirty(true);
+      render();
+      if (msg) toast(msg);
+      scheduleSync(1200);
+      updateSyncChip();
+    }
+
+    // ==================== GOOGLE DRIVE SYNC ====================
+    function getToken() {
+      const t = loadJSON(K.token);
+      return t && t.exp > Date.now() + 60000 ? t.access : null;
+    }
+    function gisReady() { return !!(window.google && google.accounts && google.accounts.oauth2); }
+    function loadGis() {
+      if (gisReady() || !GOOGLE_CLIENT_ID || loadGis._p) return loadGis._p || Promise.resolve();
+      loadGis._p = new Promise((res) => {
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+        s.onload = () => res(); s.onerror = () => { loadGis._p = null; res(); };
+        document.head.appendChild(s);
+      });
+      return loadGis._p;
+    }
+    // must be called directly from a tap (the browser only opens the Google window after a tap)
+    function connectGoogle() {
+      if (!GOOGLE_CLIENT_ID) { openSettings(); return; }
+      if (!navigator.onLine) { toast("אין חיבור לאינטרנט כרגע"); return; }
+      if (!gisReady()) { loadGis().then(() => toast("נסה שוב — רכיב ההתחברות נטען")); return; }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: DRIVE_SCOPE,
+        login_hint: localStorage.getItem(K.email) || undefined,
+        callback: async (resp) => {
+          if (resp.error) { setSync("auth", "ההתחברות בוטלה"); return; }
+          saveJSON(K.token, { access: resp.access_token, exp: Date.now() + (Number(resp.expires_in) || 3600) * 1000 });
+          try {
+            const r = await driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)");
+            const j = await r.json();
+            if (j.user && j.user.emailAddress) localStorage.setItem(K.email, j.user.emailAddress);
+          } catch (e) {}
+          syncNow();
+        },
+        error_callback: () => setSync("auth", "חלון ההתחברות נסגר")
+      });
+      client.requestAccessToken({ prompt: localStorage.getItem(K.email) ? "" : "consent" });
+    }
+    async function driveFetch(url, opts = {}) {
+      const tok = getToken();
+      if (!tok) { const e = new Error("auth"); e.code = "auth"; throw e; }
+      let r;
+      try {
+        r = await fetch(url, { ...opts, cache: "no-store", headers: { ...(opts.headers || {}), Authorization: "Bearer " + tok } });
+      } catch (e) { const er = new Error("offline"); er.code = "offline"; throw er; }
+      if (r.status === 401) { localStorage.removeItem(K.token); const e = new Error("auth"); e.code = "auth"; throw e; }
+      if (!r.ok) { const t = await r.text().catch(() => ""); const e = new Error(`Drive ${r.status}: ${t.slice(0, 160)}`); e.code = r.status; throw e; }
+      return r;
+    }
+    async function listDataFiles() {
+      const q = encodeURIComponent(`name='${DATA_FILE_NAME}' and trashed=false`);
+      const r = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=20` +
+        `&fields=files(id,name,modifiedTime,ownedByMe,capabilities(canEdit),owners(displayName,emailAddress))&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+      return (await r.json()).files || [];
+    }
+    async function getFileMeta() {
+      let f = loadJSON(K.file);
+      if (f && f.id) {
+        try {
+          const r = await driveFetch(`https://www.googleapis.com/drive/v3/files/${f.id}?fields=id,name,modifiedTime,trashed,capabilities(canEdit)&supportsAllDrives=true`);
+          const j = await r.json();
+          if (!j.trashed) { f = { id: j.id, name: j.name, canEdit: !!(j.capabilities && j.capabilities.canEdit) }; saveJSON(K.file, f); return f; }
+        } catch (e) { if (e.code !== 404) throw e; }
+      }
+      const files = await listDataFiles();
+      if (!files.length) { const e = new Error("nofile"); e.code = "nofile"; throw e; }
+      const pickF = files.find(x => x.ownedByMe) || files[0];
+      f = { id: pickF.id, name: pickF.name, canEdit: !!(pickF.capabilities && pickF.capabilities.canEdit) };
+      saveJSON(K.file, f);
+      return f;
+    }
+    function scheduleSync(ms = 1500) {
+      clearTimeout(sync.timer);
+      sync.timer = setTimeout(() => syncNow(), ms);
+    }
+    function syncNow() {
+      if (sync.busy) { sync.again = true; return sync.busy; }
+      sync.busy = (async () => {
+        try {
+          if (!GOOGLE_CLIENT_ID) { setSync("local"); return; }
+          if (!navigator.onLine) { setSync("offline"); return; }
+          if (!getToken()) { setSync("auth"); return; }
+          setSync("busy");
+          const meta = await getFileMeta();
+          sync.canEdit = meta.canEdit; sync.fileName = meta.name;
+          const r = await driveFetch(`https://www.googleapis.com/drive/v3/files/${meta.id}?alt=media&supportsAllDrives=true`);
+          const remoteText = await r.text();
+          let remote;
+          try { remote = JSON.parse(remoteText); } catch (e) { throw new Error("קובץ הנתונים בדרייב לא תקין"); }
+          if (!remote || !Array.isArray(remote.transactions)) throw new Error("קובץ הנתונים בדרייב לא תקין");
+
+          const startLocal = JSON.stringify(appData);
+          let result = remote, resultText = remoteText;
+          if (isDirty() && meta.canEdit) {
+            const base = loadJSON(K.base);
+            result = mergeThree(base, appData, remote);
+            const rc = remote.transactions.length, nc = result.transactions.length;
+            if (rc > 20 && nc < rc * 0.8) throw new Error(`עצירת בטיחות: השמירה הייתה מוחקת ${rc - nc} תנועות. לא נשמר דבר.`);
+            const out = JSON.stringify(result, null, 2);
+            if (out !== remoteText) {
+              saveJSON(K.prev, remoteText);
+              await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${meta.id}?uploadType=media&supportsAllDrives=true`, {
+                method: "PATCH", headers: { "Content-Type": "application/json; charset=utf-8" }, body: out
+              });
+              resultText = out;
+            }
+          }
+          // keep any change made on the phone while we were syncing
+          const changedMeanwhile = JSON.stringify(appData) !== startLocal;
+          const mineNow = changedMeanwhile ? JSON.parse(JSON.stringify(appData)) : null;
+          saveJSON(K.base, resultText);
+          mergeLoadedData(JSON.parse(resultText));
+          if (changedMeanwhile) {
+            mergeLoadedData(mergeThree(JSON.parse(startLocal), mineNow, JSON.parse(resultText)));
+            setDirty(true); sync.again = true;
+          } else {
+            setDirty(false);
+          }
+          saveLocal();
+          localStorage.setItem(K.lastSync, String(Date.now()));
+          setSync(meta.canEdit ? "ok" : "view");
+          render();
+        } catch (e) {
+          if (e.code === "auth") setSync("auth");
+          else if (e.code === "offline") setSync("offline");
+          else if (e.code === "nofile") setSync("error", `לא נמצא בדרייב קובץ בשם ${DATA_FILE_NAME}`);
+          else setSync("error", e.message || String(e));
+          console.warn("sync failed", e);
+        } finally {
+          sync.busy = null;
+          if (sync.again) { sync.again = false; scheduleSync(800); }
+        }
+      })();
+      return sync.busy;
+    }
+    function setSync(state, msg = "") {
+      sync.state = state; sync.msg = msg;
+      updateSyncChip();
+      if (ui.tab === "home") renderBanner();
+    }
+    function updateSyncChip() {
+      const chip = $("syncChip"), txt = $("syncText");
+      const pending = isDirty();
+      let cls = "", t = "";
+      switch (sync.state) {
+        case "ok": cls = "ok"; t = pending ? "ממתין לשמירה…" : "מסונכרן"; break;
+        case "view": cls = "ok"; t = "צפייה בלבד"; break;
+        case "busy": cls = "busy"; t = "מסנכרן…"; break;
+        case "offline": cls = "warn"; t = pending ? "אופליין • ישמר אח״כ" : "אופליין"; break;
+        case "auth": cls = "warn"; t = "הקש להתחברות"; break;
+        case "error": cls = "err"; t = "שגיאת סנכרון"; break;
+        case "local": cls = pending ? "warn" : ""; t = "בטלפון בלבד"; break;
+        default: t = "…";
+      }
+      chip.className = "sync-chip " + cls; txt.textContent = t;
+      $("fabBtn").classList.toggle("hidden", !canEdit());
+    }
+
+    // ==================== RENDER ====================
+    function render() {
+      document.querySelectorAll("nav.bottom [data-act=tab]").forEach(b => b.classList.toggle("on", b.dataset.v === ui.tab));
+      const v = $("view");
+      if (ui.tab === "home") v.innerHTML = viewHome();
+      else if (ui.tab === "month") v.innerHTML = viewMonth();
+      else if (ui.tab === "search") v.innerHTML = viewSearch();
+      else if (ui.tab === "year") v.innerHTML = viewYear();
+      v.firstElementChild && v.firstElementChild.classList.add("fade-in");
+      if (ui.tab === "home") renderBanner();
+      animate();
+      updateSyncChip();
+    }
+    function animate() {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.querySelectorAll("[data-dash]").forEach(el => { el.style.strokeDashoffset = el.dataset.dash; });
+        document.querySelectorAll("[data-rot]").forEach(el => { el.style.transform = `rotate(${el.dataset.rot}deg)`; });
+        document.querySelectorAll("[data-w]").forEach(el => { el.style.width = el.dataset.w + "%"; });
+      }));
+    }
+    function renderBanner() {
+      const el = $("homeBanner"); if (!el) return;
+      const last = Number(localStorage.getItem(K.lastSync)) || 0;
+      let html = "";
+      if (!appData.transactions.length) {
+        html = `<div class="banner info"><div class="grow">עדיין אין נתונים בטלפון. ${GOOGLE_CLIENT_ID ? "התחבר לגוגל כדי לטעון את הנתונים מהדרייב." : "פתח את ההגדרות כדי לטעון קובץ נתונים."}</div>
+          <button class="chip on" data-act="${GOOGLE_CLIENT_ID ? "connect" : "settings"}">${GOOGLE_CLIENT_ID ? "התחבר" : "הגדרות"}</button></div>`;
+      } else if (sync.state === "auth") {
+        html = `<div class="banner"><div class="grow">מוצגים הנתונים מהסנכרון האחרון (${timeAgo(last)}). הקש כדי לרענן מהדרייב.</div><button class="chip on" data-act="connect">רענן</button></div>`;
+      } else if (sync.state === "offline" && isDirty()) {
+        html = `<div class="banner info"><div class="grow">אין אינטרנט. השינויים שמורים בטלפון ויישלחו לדרייב כשהחיבור יחזור.</div></div>`;
+      } else if (sync.state === "error") {
+        html = `<div class="banner"><div class="grow">${esc(sync.msg || "שגיאת סנכרון")}</div><button class="chip on" data-act="sync-now">נסה שוב</button></div>`;
+      }
+      el.innerHTML = html;
+    }
+
+    // ---------- gauges ----------
+    function gaugeSvg(ratio) {
+      const max = 1.5, cx = 160, cy = 160, R = 128;
+      const v = Math.max(0, Math.min(max, ratio));
+      const ang = x => Math.PI * (1 - x / max);
+      const pt = (x, r) => [cx + r * Math.cos(ang(x)), cy - r * Math.sin(ang(x))];
+      const arc = (a, b, r) => { const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
+      let ticks = "";
+      for (let i = 0; i <= 15; i++) {
+        const x = i / 10, [a1, b1] = pt(x, R - 22), [a2, b2] = pt(x, R - (i % 5 === 0 ? 34 : 28));
+        ticks += `<line x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}" stroke="rgba(148,163,184,${i % 5 === 0 ? .7 : .35})" stroke-width="${i % 5 === 0 ? 2 : 1.2}" stroke-linecap="round"/>`;
+      }
+      const lab = (x, t) => { const [a, b] = pt(x, R - 48); return `<text x="${a.toFixed(1)}" y="${(b + 4).toFixed(1)}" fill="#94a3b8" font-size="11" text-anchor="middle">${t}</text>`; };
+      const rot = (v / max) * 180;
+      return `<svg class="gauge" viewBox="0 0 320 178" aria-hidden="true">
+        <defs>
+          <linearGradient id="gProg" x1="0" x2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset=".6" stop-color="#60a5fa"/><stop offset="1" stop-color="#fdba74"/></linearGradient>
+          <filter id="gGlow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="${arc(0, max, R)}" stroke="#102240" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <path d="${arc(0, 0.9, R)}" stroke="rgba(52,211,153,.30)" stroke-width="18" fill="none"/>
+        <path d="${arc(0.9, 1.0, R)}" stroke="rgba(251,191,36,.38)" stroke-width="18" fill="none"/>
+        <path d="${arc(1.0, max, R)}" stroke="rgba(253,186,116,.30)" stroke-width="18" fill="none"/>
+        <path d="${arc(0, max, R)}" stroke="url(#gProg)" stroke-width="6" fill="none" stroke-linecap="round" filter="url(#gGlow)"
+          pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" data-dash="${(100 - (v / max) * 100).toFixed(2)}" class="ring-fill"/>
+        ${ticks}${lab(0, "0%")}${lab(0.5, "50%")}${lab(1, "100%")}${lab(1.5, "150%")}
+        <g class="needle" style="transform-origin:${cx}px ${cy}px; transform: rotate(0deg)" data-rot="${rot.toFixed(1)}">
+          <line x1="${cx}" y1="${cy}" x2="${cx - R + 40}" y2="${cy}" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <circle cx="${cx}" cy="${cy}" r="8" fill="#0c1a33" stroke="#f1f5f9" stroke-width="2.5"/>
+        <text x="${cx}" y="${cy - 40}" text-anchor="middle" font-size="26" font-weight="800" fill="#f1f5f9">${Math.round(ratio * 100)}%</text>
+        <text x="${cx}" y="${cy - 22}" text-anchor="middle" font-size="11" fill="#94a3b8">הוצאות מתוך הכנסות</text>
+      </svg>`;
+    }
+    function ringSvg(frac, color) {
+      const r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
+      return `<svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="${r}" class="ring-track"/>
+        <circle cx="60" cy="60" r="${r}" class="ring-fill" stroke="${color}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}"
+          data-dash="${(c * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/>
+      </svg>`;
+    }
+
+    // ---------- HOME ----------
+    function viewHome() {
+      const y = REAL_CURRENT_YEAR;
+      if (!appData.transactions.length) return `<div><div id="homeBanner"></div><div class="empty">אין עדיין נתונים להצגה</div></div>`;
+      const bal = getBalanceAsOfToday(y);
+      const t = getToDateTotals(y);
+      const ratio = t.inc > 0 ? t.exp / t.inc : (t.exp > 0 ? 1.5 : 0);
+      const pct = t.inc > 0 ? Math.round((t.exp / t.inc) * 100) : 0;
+      const maxIE = Math.max(t.inc, t.exp, 1);
+      const elapsed = getElapsedMonthsCount(y);
+      const saved = t.inc - t.exp;
+      const md = getYearMonthData(y, REAL_CURRENT_MONTH_INDEX);
+
+      // average monthly expense of the months that already ended this year
+      let avgExp = 0, nDone = 0;
+      for (let m = 0; m < REAL_CURRENT_MONTH_INDEX; m++) { const x = getYearMonthData(y, m); if (x.hasBankOutflow || x.expenseTotal > 0) { avgExp += x.expenseTotal; nDone++; } }
+      avgExp = nDone ? avgExp / nDone : 0;
+      const vsAvg = avgExp > 0 ? Math.round((md.expenseTotal / avgExp) * 100) : 0;
+
+      // top categories of this month
+      const cats = groupByCategory(md.expenseItems);
+      if (md.generalExpense > 0) cats.push({ name: GENERAL_LABEL, total: md.generalExpense, general: true });
+      cats.sort((a, b) => b.total - a.total);
+      const topMax = cats.length ? cats[0].total : 1;
+
+      const capNet = t.capIn - t.capOut;
+      let moodTxt, moodCls;
+      if (!t.inc) { moodTxt = "אין עדיין הכנסות השנה"; moodCls = "muted"; }
+      else if (ratio < 0.9) { moodTxt = `הוצאת ${pct}% מההכנסות — מצוין`; moodCls = "inc"; }
+      else if (ratio <= 1) { moodTxt = `הוצאת ${pct}% מההכנסות — על הגבול`; moodCls = ""; }
+      else { moodTxt = `הוצאת ${pct}% מההכנסות — יותר ממה שנכנס`; moodCls = "exp"; }
+
+      return `<div>
+        <div id="homeBanner"></div>
+        <div class="card hero">
+          <div class="glow"></div>
+          ${gaugeSvg(ratio)}
+          <div class="hero-label">יתרה בבנק נכון להיום</div>
+          <div class="hero-value">${money0(bal.balance, bal.balance < 0 ? "exp" : "")}</div>
+          <div class="hero-sub"><span class="${moodCls}">●</span> ${esc(moodTxt)}</div>
+        </div>
+
+        <div class="twin">
+          <div class="card">
+            <div class="ring-wrap">${ringSvg(t.inc > 0 ? Math.max(0, saved / t.inc) : 0, "var(--income)")}<div class="ring-center"><div>נחסך<b class="num">${t.inc > 0 ? Math.round((saved / t.inc) * 100) : 0}%</b></div></div></div>
+            <div class="stat-title">הכנסות עד היום</div>
+            <div class="stat-big inc">${money0(t.inc)}</div>
+            <div class="small muted">ממוצע לחודש ${fmt0(t.inc / elapsed)}</div>
+          </div>
+          <div class="card">
+            <div class="ring-wrap">${ringSvg(t.inc > 0 ? t.exp / t.inc : 1, "var(--expense)")}<div class="ring-center"><div>מההכנסות<b class="num">${pct}%</b></div></div></div>
+            <div class="stat-title">הוצאות עד היום</div>
+            <div class="stat-big exp">${money0(t.exp)}</div>
+            <div class="small muted">ממוצע לחודש ${fmt0(t.exp / elapsed)}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="kpis">
+            <div class="kpi"><div class="k">נשאר מהפעילות השוטפת</div><div class="v ${saved >= 0 ? "inc" : "exp"}">${money0(saved)}</div></div>
+            <div class="kpi"><div class="k">יתרת פתיחה ${y}</div><div class="v">${money0(getOpeningBalanceInfo(y).value)}</div></div>
+            <div class="kpi"><div class="k">תנועות הוניות נטו</div><div class="v cap">${money0(capNet)}</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>${HEBREW_MONTHS[REAL_CURRENT_MONTH_INDEX]} — החודש <span class="spacer"></span><button class="link" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}">לפירוט ›</button></h3>
+          <div class="kpis">
+            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(md.incomeTotal)}</div></div>
+            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(md.expenseTotal)}</div></div>
+            <div class="kpi"><div class="k">מאזן</div><div class="v ${md.netFlow >= 0 ? "inc" : "exp"}">${money0(md.netFlow)}</div></div>
+          </div>
+          ${avgExp > 0 ? `<div style="margin-top:12px" class="small muted">הוצאות החודש לעומת הממוצע החודשי (${fmt0(avgExp)}): <b class="${vsAvg > 100 ? "exp" : "inc"}">${vsAvg}%</b></div>
+          <div class="bar"><i style="width:0" data-w="${Math.min(100, vsAvg)}"></i></div>` : ""}
+          ${!md.hasBankOutflow ? `<div class="small muted" style="margin-top:10px">עוד לא הוזנו יציאות העו״ש לחודש הזה, ולכן ההוצאה הכללית עוד לא מחושבת.</div>` : ""}
+        </div>
+
+        ${cats.length ? `<div class="card">
+          <h3>לאן הלך הכסף החודש</h3>
+          <div class="rows">${cats.slice(0, 5).map(c => `
+            <div class="row tap" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}" data-cat="${esc(c.name)}">
+              <div class="lbl">${esc(c.name)}<div class="bar"><i style="width:0" data-w="${((c.total / topMax) * 100).toFixed(1)}"></i></div></div>
+              <div class="amt exp">${money0(c.total)}</div>
+            </div>`).join("")}
+          </div>
+        </div>` : ""}
+
+        ${bal.isPastYear ? "" : `<div class="card">
+          <h3>מה צפוי עד סוף השנה <span class="spacer"></span>${bal.futureItems.length ? `<button class="link" data-act="future">${bal.futureItems.length} תנועות ›</button>` : ""}</h3>
+          <div class="kpis">
+            <div class="kpi"><div class="k">הכנסות צפויות</div><div class="v inc">${money0(bal.futureIncome)}</div></div>
+            <div class="kpi"><div class="k">הוצאות צפויות</div><div class="v exp">${money0(bal.futureExpense)}</div></div>
+            <div class="kpi"><div class="k">יתרה בסוף השנה</div><div class="v">${money0(bal.yearEndBalance)}</div></div>
+          </div>
+        </div>`}
+      </div>`;
+    }
+
+    function groupByCategory(items) {
+      const map = new Map();
+      items.forEach(r => {
+        const c = r.tx.category || "ללא קטגוריה", s = r.tx.subCategory || "כללי";
+        if (!map.has(c)) map.set(c, { name: c, total: 0, subs: new Map() });
+        const g = map.get(c); g.total += r.monthlyAmount;
+        if (!g.subs.has(s)) g.subs.set(s, { name: s, total: 0, items: [] });
+        const sg = g.subs.get(s); sg.total += r.monthlyAmount; sg.items.push(r);
+      });
+      return [...map.values()].map(g => ({ ...g, subs: [...g.subs.values()].sort((a, b) => b.total - a.total) }));
+    }
+
+    // ---------- MONTH ----------
+    function txLine(r, y, m) {
+      const tx = r.tx;
+      const st = r.stats && r.stats.totalInstallments > 1 ? `<span class="badge">${r.stats.currentInstallment}/${r.stats.totalInstallments}</span>` : "";
+      const rec = tx.recurringGroupId ? `<span class="badge">🔁</span>` : "";
+      const cap = tx.isCapital ? `<span class="badge cap">הוני</span>` : "";
+      const title = tx.note || tx.subCategory || tx.category;
+      return `<button class="tx" data-act="tx" data-id="${esc(tx.id)}" data-y="${y}" data-m="${m}">
+        <div class="lbl">${esc(title)}${st}${rec}${cap}<div class="s">${fmtDate(getChargeDate(tx, y, m))} · ${esc(tx.paymentMethod || "")}</div></div>
+        <div class="amt ${tx.type === "income" ? "inc" : "exp"}">${money(r.monthlyAmount)}</div>
+      </button>`;
+    }
+    function catBlock(g, key, y, m, cls) {
+      const open = ui.open.has(key);
+      return `<div class="cat ${open ? "open" : ""}">
+        <button class="cat-head" data-act="toggle" data-k="${esc(key)}">
+          <span class="arrow">◀</span>
+          <div class="lbl"><b>${esc(g.name)}</b><div class="small muted">${g.subs.reduce((s, x) => s + x.items.length, 0)} תנועות</div></div>
+          <div class="amt ${cls}">${money(g.total)}</div>
+        </button>
+        <div class="cat-body">${g.subs.map(s => `<div class="sub"><div class="sub-head"><span>${esc(s.name)}</span><span class="num">${formatCurrency(s.total)}</span></div>
+          ${s.items.sort((a, b) => (b.tx.transactionDate || "").localeCompare(a.tx.transactionDate || "")).map(r => txLine(r, y, m)).join("")}</div>`).join("")}
+        </div>
+      </div>`;
+    }
+    function viewMonth() {
+      const y = ui.mYear, m = ui.mIdx;
+      const md = getYearMonthData(y, m);
+      const exp = groupByCategory(md.expenseItems).sort((a, b) => b.total - a.total);
+      const inc = groupByCategory(md.incomeItems).sort((a, b) => b.total - a.total);
+      const capItems = md.capitalItems;
+      const months = [];
+      for (let i = 0; i < 12; i++) months.push(i);
+      return `<div>
+        <div class="monthnav">
+          <button class="chev" data-act="month-step" data-v="-1" aria-label="חודש קודם">›</button>
+          <div class="cur">${monthName(y, m)}</div>
+          <button class="chev" data-act="month-step" data-v="1" aria-label="חודש הבא">‹</button>
+        </div>
+        <div class="chips" id="monthChips">${months.map(i => `<button class="chip ${i === m ? "on" : ""}" data-act="month-set" data-m="${i}">${HEBREW_MONTHS[i]}</button>`).join("")}</div>
+
+        <div class="card">
+          <div class="kpis">
+            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(md.incomeTotal)}</div></div>
+            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(md.expenseTotal)}</div></div>
+            <div class="kpi"><div class="k">מאזן</div><div class="v ${md.netFlow >= 0 ? "inc" : "exp"}">${money0(md.netFlow)}</div></div>
+          </div>
+          <div class="row tap" data-act="outflow" style="margin-top:8px">
+            <div class="lbl">יציאות מהעו״ש (מדף הבנק)<div class="s">${md.hasBankOutflow ? `מתוכן הוצאה כללית ${formatCurrency(md.generalExpense)}` : "עוד לא הוזן"}</div></div>
+            <div class="amt">${md.hasBankOutflow ? money(md.bankOutflow) : ""} ${canEdit() ? `<span class="link">✎</span>` : ""}</div>
+          </div>
+          ${md.varianceNegative > 0 ? `<div class="hint">ההוצאות המפורטות גבוהות מיציאות העו״ש ב-${formatCurrency(md.varianceNegative)}</div>` : ""}
+        </div>
+
+        <div class="card">
+          <h3>הוצאות <span class="spacer"></span><span class="num exp">${formatCurrency(md.expenseTotal)}</span></h3>
+          ${exp.length || md.generalExpense > 0 ? `<div>${exp.map(g => catBlock(g, `e|${g.name}`, y, m, "exp")).join("")}
+            ${md.generalExpense > 0 ? `<div class="cat"><div class="cat-head"><span class="arrow" style="visibility:hidden">◀</span><div class="lbl"><b>${GENERAL_LABEL}</b><div class="small muted">יציאות עו״ש שלא פורטו</div></div><div class="amt exp">${money(md.generalExpense)}</div></div></div>` : ""}
+          </div>` : `<div class="empty">אין הוצאות בחודש הזה</div>`}
+        </div>
+
+        <div class="card">
+          <h3>הכנסות <span class="spacer"></span><span class="num inc">${formatCurrency(md.incomeTotal)}</span></h3>
+          ${inc.length ? inc.map(g => catBlock(g, `i|${g.name}`, y, m, "inc")).join("") : `<div class="empty">אין הכנסות בחודש הזה</div>`}
+        </div>
+
+        ${capItems.length ? `<div class="card">
+          <h3>תנועות הוניות <span class="spacer"></span><span class="num cap">${formatSignedCurrency(md.capitalNet)}</span></h3>
+          <div class="sub">${capItems.map(r => txLine(r, y, m)).join("")}</div>
+        </div>` : ""}
+      </div>`;
+    }
+
+    // ---------- SEARCH ("שליפה") ----------
+    function periodRange(p) {
+      const y = REAL_CURRENT_YEAR, m = REAL_CURRENT_MONTH_INDEX, cur = y * 12 + m;
+      switch (p) {
+        case "month": return [cur, cur];
+        case "prev": return [cur - 1, cur - 1];
+        case "3m": return [cur - 2, cur];
+        case "ytd": return [y * 12, cur];
+        case "12m": return [cur - 11, cur];
+        case "lastyear": return [(y - 1) * 12, (y - 1) * 12 + 11];
+        case "custom": {
+          const f = ui.q.from || formatYearMonth(y, 0), t = ui.q.to || formatYearMonth(y, m);
+          const a = parseYearMonth(f), b = parseYearMonth(t);
+          const A = a.year * 12 + a.monthIndex0, Bv = b.year * 12 + b.monthIndex0;
+          return [Math.min(A, Bv), Math.max(A, Bv)];
+        }
+      }
+      return [cur, cur];
+    }
+    const PERIODS = [["month", "החודש"], ["prev", "חודש שעבר"], ["3m", "3 חודשים"], ["ytd", "מתחילת השנה"], ["12m", "12 חודשים"], ["lastyear", "שנה שעברה"], ["custom", "בחירה"]];
+    function runQuery() {
+      const q = ui.q;
+      const [a, b] = periodRange(q.period);
+      const text = q.text.trim().toLowerCase();
+      const rows = [], perMonth = [];
+      let total = 0, generalTotal = 0;
+      for (let k = a; k <= b; k++) {
+        const y = Math.floor(k / 12), m = k % 12;
+        const md = getYearMonthData(y, m);
+        let pool = q.type === "income" ? md.incomeItems : md.expenseItems;
+        if (q.withCapital) pool = pool.concat(md.capitalItems.filter(r => r.tx.type === q.type));
+        let mt = 0;
+        pool.forEach(r => {
+          const tx = r.tx;
+          if (q.cat && tx.category !== q.cat) return;
+          if (q.sub && (tx.subCategory || "כללי") !== q.sub) return;
+          if (text) {
+            const hay = [tx.category, tx.subCategory, tx.note, tx.paymentMethod].join(" ").toLowerCase();
+            if (!hay.includes(text)) return;
+          }
+          rows.push({ r, y, m }); mt += r.monthlyAmount;
+        });
+        const includeGeneral = q.type === "expense" && !q.cat && !text;
+        if (includeGeneral && md.generalExpense > 0) { mt += md.generalExpense; generalTotal += md.generalExpense; }
+        total += mt;
+        perMonth.push({ y, m, total: mt });
+      }
+      return { rows, perMonth, total, generalTotal, months: b - a + 1 };
+    }
+    function viewSearch() {
+      const q = ui.q;
+      const dict = q.type === "income" ? appData.dictionaries.incomeCategories : appData.dictionaries.expenseCategories;
+      const cats = Object.keys(dict);
+      const subs = q.cat ? (dict[q.cat] || []) : [];
+      const res = runQuery();
+      const maxM = Math.max(1, ...res.perMonth.map(p => p.total));
+      const cls = q.type === "income" ? "inc" : "exp";
+      const shown = res.rows.slice().sort((x, y2) => (y2.y * 12 + y2.m) - (x.y * 12 + x.m) || (y2.r.tx.transactionDate || "").localeCompare(x.r.tx.transactionDate || ""));
+      const desc = [q.cat, q.sub, q.text && `"${q.text}"`].filter(Boolean).join(" · ") || (q.type === "income" ? "כל ההכנסות" : "כל ההוצאות");
+      return `<div>
+        <div class="search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="qText" type="search" placeholder="חיפוש: בית עסק, הערה, קטגוריה…" value="${esc(q.text)}" data-q="text" autocomplete="off" />
+        </div>
+        <div class="seg" style="margin-bottom:10px">
+          <button class="e ${q.type === "expense" ? "on" : ""}" data-act="q-set" data-k="type" data-v="expense">הוצאות</button>
+          <button class="i ${q.type === "income" ? "on" : ""}" data-act="q-set" data-k="type" data-v="income">הכנסות</button>
+        </div>
+        <div class="wrap-chips" style="margin-bottom:10px">${PERIODS.map(([k, l]) => `<button class="chip ${q.period === k ? "on" : ""}" data-act="q-set" data-k="period" data-v="${k}">${l}</button>`).join("")}</div>
+        ${q.period === "custom" ? `<div class="two" style="margin-bottom:10px"><div><div class="field-label">מחודש</div><input class="inp" type="month" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></div>
+          <div><div class="field-label">עד חודש</div><input class="inp" type="month" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></div></div>` : ""}
+        <div class="two">
+          <select class="sel" data-q="cat"><option value="">כל הקטגוריות</option>${cats.map(c => `<option ${c === q.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+          <select class="sel" data-q="sub" ${q.cat ? "" : "disabled"}><option value="">כל תתי-הקטגוריות</option>${subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(s => `<option ${s === q.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+        </div>
+        <div class="toggle-row"><span class="small">כולל תנועות הוניות</span><label class="switch"><input type="checkbox" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></label></div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="small muted">${esc(desc)}</div>
+          <div class="result-total ${cls}">${money(res.total)}</div>
+          <div class="kpis" style="margin-top:8px">
+            <div class="kpi"><div class="k">תנועות</div><div class="v">${res.rows.length}</div></div>
+            <div class="kpi"><div class="k">ממוצע לחודש</div><div class="v">${money0(res.total / res.months)}</div></div>
+            <div class="kpi"><div class="k">חודשים</div><div class="v">${res.months}</div></div>
+          </div>
+          ${res.generalTotal > 0 ? `<div class="small muted" style="margin-top:8px">כולל ${GENERAL_LABEL}: ${formatCurrency(res.generalTotal)}</div>` : ""}
+          ${res.months > 1 ? `<div style="margin-top:12px">${res.perMonth.slice().reverse().map(p => `
+            <div class="row tap" data-act="goto-month" data-y="${p.y}" data-m="${p.m}" style="padding:6px 0">
+              <div class="lbl small">${HEBREW_MONTHS[p.m]} ${p.y}<div class="bar ${cls === "inc" ? "inc" : ""}"><i style="width:0" data-w="${((p.total / maxM) * 100).toFixed(1)}"></i></div></div>
+              <div class="amt small">${money0(p.total)}</div></div>`).join("")}</div>` : ""}
+        </div>
+
+        <div class="card">
+          <h3>התנועות <span class="spacer"></span><span class="small muted">${shown.length > 150 ? "150 האחרונות" : ""}</span></h3>
+          ${shown.length ? `<div class="sub" style="background:none;padding:0">${shown.slice(0, 150).map(x => txLine(x.r, x.y, x.m)).join("")}</div>` : `<div class="empty">לא נמצאו תנועות</div>`}
+        </div>
+      </div>`;
+    }
+
+    // ---------- YEAR ----------
+    function viewYear() {
+      const y = ui.yYear;
+      const years = yearsWithData();
+      const elapsed = getElapsedMonthsCount(y);
+      const months = [];
+      let incYtd = 0, expYtd = 0;
+      for (let m = 0; m < 12; m++) {
+        const md = getYearMonthData(y, m);
+        months.push(md);
+        if (m < elapsed) { incYtd += md.incomeTotal; expYtd += md.expenseTotal; }
+      }
+      const opening = getOpeningBalanceInfo(y).value;
+      const isCur = y === REAL_CURRENT_YEAR;
+      const end = isCur ? getBalanceAsOfToday(y).yearEndBalance : getYearClosingBalance(y);
+      // bar chart, January on the right (RTL)
+      const W = 340, H = 170, pad = 22, maxV = Math.max(1, ...months.map(x => Math.max(x.incomeTotal, x.expenseTotal)));
+      const colW = (W - 10) / 12, bw = Math.min(9, colW / 2 - 2);
+      let bars = "";
+      months.forEach((md, m) => {
+        const xc = W - 5 - colW * (m + 0.5);
+        const hi = (md.incomeTotal / maxV) * (H - pad - 8), he = (md.expenseTotal / maxV) * (H - pad - 8);
+        const future = isCur && m >= elapsed;
+        const op = future ? 0.35 : 1;
+        bars += `<g data-act="goto-month" data-y="${y}" data-m="${m}" style="cursor:pointer">
+          <rect x="${(xc - colW / 2).toFixed(1)}" y="0" width="${colW.toFixed(1)}" height="${H}" fill="transparent"/>
+          <rect x="${(xc + 1).toFixed(1)}" y="${(H - pad - hi).toFixed(1)}" width="${bw}" height="${hi.toFixed(1)}" rx="3" fill="#34d399" opacity="${op}"/>
+          <rect x="${(xc - 1 - bw).toFixed(1)}" y="${(H - pad - he).toFixed(1)}" width="${bw}" height="${he.toFixed(1)}" rx="3" fill="#fdba74" opacity="${op}"/>
+          <text x="${xc.toFixed(1)}" y="${H - 6}" font-size="10" fill="${m === REAL_CURRENT_MONTH_INDEX && isCur ? "#2dd4bf" : "#94a3b8"}" text-anchor="middle">${shortMonth(m)}</text>
+        </g>`;
+      });
+      const chart = `<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="rgba(148,163,184,.25)"/>${bars}</svg>`;
+
+      const cutoff = elapsed - 1;
+      const cats = Object.keys(appData.dictionaries.expenseCategories)
+        .map(c => ({ name: c, total: getCategoryYtdSum(c, y, cutoff) }))
+        .filter(c => c.total > 0);
+      const gen = getGeneralExpenseYtdSum(y, cutoff);
+      if (gen > 0) cats.push({ name: GENERAL_LABEL, total: gen });
+      cats.sort((a, b) => b.total - a.total);
+      const catTotal = cats.reduce((s, c) => s + c.total, 0) || 1;
+
+      return `<div>
+        <div class="chips">${years.map(yy => `<button class="chip ${yy === y ? "on" : ""}" data-act="year-set" data-v="${yy}">${yy}</button>`).join("")}</div>
+        <div class="card">
+          <h3>${isCur ? `מתחילת השנה (${elapsed} חודשים)` : `שנת ${y}`}</h3>
+          <div class="kpis">
+            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(incYtd)}</div></div>
+            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(expYtd)}</div></div>
+            <div class="kpi"><div class="k">מאזן</div><div class="v ${incYtd - expYtd >= 0 ? "inc" : "exp"}">${money0(incYtd - expYtd)}</div></div>
+            <div class="kpi"><div class="k">ממוצע הכנסה לחודש</div><div class="v">${money0(incYtd / elapsed)}</div></div>
+            <div class="kpi"><div class="k">ממוצע הוצאה לחודש</div><div class="v">${money0(expYtd / elapsed)}</div></div>
+            <div class="kpi"><div class="k">${isCur ? "צפי יתרה בסוף השנה" : "יתרת סגירה"}</div><div class="v">${money0(end)}</div></div>
+          </div>
+          <div class="small muted" style="margin-top:8px">יתרת פתיחה: ${formatCurrency(opening)} · ממוצעים לפי פעילות שוטפת בלבד</div>
+        </div>
+        <div class="card">
+          <h3>הכנסות והוצאות לפי חודש</h3>
+          ${chart}
+          <div class="legend"><span><i style="background:#34d399"></i>הכנסות</span><span><i style="background:#fdba74"></i>הוצאות</span><span class="small">הקש על חודש לפירוט</span></div>
+        </div>
+        <div class="card">
+          <h3>לאן הלך הכסף ${isCur ? "מתחילת השנה" : `ב-${y}`}</h3>
+          ${cats.length ? `<div class="rows">${cats.map(c => `
+            <div class="row tap" data-act="q-cat" data-v="${esc(c.name)}" data-y="${y}">
+              <div class="lbl">${esc(c.name)} <span class="small muted">${Math.round((c.total / catTotal) * 100)}%</span><div class="bar"><i style="width:0" data-w="${((c.total / cats[0].total) * 100).toFixed(1)}"></i></div></div>
+              <div class="amt exp">${money0(c.total)}</div>
+            </div>`).join("")}</div>` : `<div class="empty">אין נתונים</div>`}
+        </div>
+        <div class="card">
+          <h3>מאזן חודשי</h3>
+          <div class="rows">${months.map((md, m) => (md.incomeTotal || md.expenseTotal) ? `
+            <div class="row tap" data-act="goto-month" data-y="${y}" data-m="${m}">
+              <div class="lbl">${HEBREW_MONTHS[m]}<div class="s"><span class="inc">${fmt0(md.incomeTotal)}</span> · <span class="exp">${fmt0(md.expenseTotal)}</span></div></div>
+              <div class="amt ${md.netFlow >= 0 ? "inc" : "exp"}">${money0(md.netFlow)}</div>
+            </div>` : "").join("")}</div>
+        </div>
+      </div>`;
+    }
+
+    // ==================== SHEETS ====================
+    let sheetOpen = false;
+    function openSheet(html) {
+      $("sheetBody").innerHTML = html;
+      $("sheet").scrollTop = 0;
+      $("sheet").classList.add("open"); $("sheetBackdrop").classList.add("open");
+      if (!sheetOpen) { sheetOpen = true; history.pushState({ sheet: 1 }, ""); }
+    }
+    function closeSheet(fromPop = false) {
+      if (!sheetOpen) return;
+      sheetOpen = false;
+      $("sheet").classList.remove("open"); $("sheetBackdrop").classList.remove("open");
+      if (!fromPop && history.state && history.state.sheet) history.back();
+    }
+    window.addEventListener("popstate", () => { if (sheetOpen) closeSheet(true); });
+    const sheetHead = t => `<h2>${t}<button class="x" data-act="close-sheet" aria-label="סגירה">✕</button></h2>`;
+
+    function findTx(id) { return appData.transactions.find(t => t.id === id); }
+    function openTxDetail(id, y, m) {
+      const tx = findTx(id); if (!tx) return;
+      const st = getTransactionInstallmentStats(tx, y, m);
+      const isInc = tx.type === "income";
+      const amt = isInc ? Number(tx.totalAmount) : st.monthlyAmount;
+      openSheet(`${sheetHead(esc(tx.subCategory || tx.category))}
+        <div class="detail-amt ${isInc ? "inc" : "exp"}">${money(amt)}</div>
+        <div class="small muted" style="text-align:center;margin-bottom:10px">${isInc ? "הכנסה" : "הוצאה"}${tx.isCapital ? " הונית" : ""} · ${monthName(y, m)}</div>
+        <div class="kv"><span>קטגוריה</span><span>${esc(tx.category)} / ${esc(tx.subCategory || "כללי")}</span></div>
+        <div class="kv"><span>תאריך</span><span>${fmtDate(tx.transactionDate)}</span></div>
+        <div class="kv"><span>חודש חיוב</span><span>${(() => { const p = parseYearMonth(tx.startMonth); return monthName(p.year, p.monthIndex0); })()}</span></div>
+        <div class="kv"><span>אמצעי תשלום</span><span>${esc(tx.paymentMethod || "")}</span></div>
+        ${st.totalInstallments > 1 ? `<div class="kv"><span>תשלומים</span><span>${st.currentInstallment}/${st.totalInstallments} · סה״כ ${formatCurrency(tx.totalAmount)}</span></div>
+          <div class="kv"><span>נשאר לשלם</span><span>${formatCurrency(st.remainingAmount)}</span></div>` : ""}
+        ${tx.recurringGroupId ? `<div class="kv"><span>סדרה חוזרת</span><span>🔁 כל חודש</span></div>` : ""}
+        ${tx.note ? `<div class="kv"><span>הערה</span><span>${esc(tx.note)}</span></div>` : ""}
+        ${tx.source ? `<div class="kv"><span>מקור</span><span class="small">${tx.source.startsWith("card_import") ? "ייבוא דפי אשראי" : tx.source === "mobile" ? "נרשם בטלפון" : esc(tx.source)}</span></div>` : ""}
+        ${canEdit() ? `<div style="margin-top:16px"><button class="btn primary" data-act="edit" data-id="${esc(id)}">עריכה</button>
+          <button class="btn danger" data-act="delete" data-id="${esc(id)}">מחיקה</button></div>` : ""}
+      `);
+    }
+
+    // ---------- add / edit form ----------
+    let form = null;
+    function newForm(type = "expense") {
+      const today = getTodayLocalDateStr();
+      const lastPay = localStorage.getItem(K.lastPay);
+      const pms = appData.dictionaries.paymentMethods || [];
+      return {
+        mode: "new", id: null, type, amount: "", category: "", sub: "", newCat: false, newSub: false,
+        date: today, startMonth: today.slice(0, 7), smManual: false,
+        pay: type === "income" ? (pms.includes("העברה בנקאית") ? "העברה בנקאית" : pms[0] || "") : (lastPay && pms.includes(lastPay) ? lastPay : (pms.includes("מזומן") ? "מזומן" : pms[0] || "")),
+        newPay: false, installments: 1, capital: false, note: "", recurring: false, recCount: 12, scope: "this"
+      };
+    }
+    function openAdd() {
+      if (!canEdit()) { toast("במכשיר הזה אפשר רק לצפות"); return; }
+      form = newForm("expense");
+      renderForm(true);
+    }
+    function openEdit(id) {
+      const tx = findTx(id); if (!tx) return;
+      form = {
+        mode: "edit", id, type: tx.type, amount: String(tx.totalAmount ?? ""), category: tx.category || "", sub: tx.subCategory || "",
+        newCat: false, newSub: false, date: tx.transactionDate || alignDateToYearMonth(getTodayLocalDateStr(), tx.startMonth),
+        startMonth: tx.startMonth, smManual: true, pay: tx.paymentMethod || "", newPay: false,
+        installments: Math.max(1, Number(tx.installmentsCount) || 1), capital: !!tx.isCapital, note: tx.note || "",
+        recurring: false, recCount: 12, scope: "this", isSeries: !!tx.recurringGroupId
+      };
+      renderForm(false);
+    }
+    function sortedByUsage(list, field, type) {
+      const c = usageCounts(field, t => t.type === type || field === "paymentMethod");
+      return list.slice().sort((a, b) => (c[b] || 0) - (c[a] || 0));
+    }
+    function renderForm(focusAmount) {
+      const f = form;
+      const dictKey = f.type === "expense" ? "expenseCategories" : "incomeCategories";
+      const dict = appData.dictionaries[dictKey];
+      const cats = sortedByUsage(Object.keys(dict), "category", f.type);
+      const subsRaw = f.category && dict[f.category] ? dict[f.category] : [];
+      const subCount = usageCounts("subCategory", t => t.type === f.type && t.category === f.category);
+      const subs = subsRaw.slice().sort((a, b) => (subCount[b] || 0) - (subCount[a] || 0));
+      if (!subs.includes("כללי")) subs.push("כללי");
+      const pms = sortedByUsage(appData.dictionaries.paymentMethods || [], "paymentMethod", f.type);
+      const isCard = /אשראי|ישראכרט|מקס|ויזה|כאל|אמריקן/.test(f.pay);
+      const sm = parseYearMonth(f.startMonth);
+      const chip = (act, v, on, label) => `<button class="chip ${on ? "on" : ""}" data-act="${act}" data-v="${esc(v)}">${esc(label || v)}</button>`;
+      openSheet(`${sheetHead(f.mode === "new" ? "תנועה חדשה" : "עריכת תנועה")}
+        <div class="seg">
+          <button class="e ${f.type === "expense" ? "on" : ""}" data-act="f-type" data-v="expense">הוצאה</button>
+          <button class="i ${f.type === "income" ? "on" : ""}" data-act="f-type" data-v="income">הכנסה</button>
+        </div>
+        <input class="amount-input ${f.type === "income" ? "inc" : "exp"}" id="fAmount" inputmode="decimal" placeholder="0 ₪" value="${esc(f.amount)}" data-f="amount" autocomplete="off" />
+
+        <div class="field-label">קטגוריה</div>
+        <div class="wrap-chips">${cats.map(c => chip("f-cat", c, c === f.category && !f.newCat)).join("")}${chip("f-newcat", "", f.newCat, "+ חדשה")}</div>
+        ${f.newCat ? `<input class="inp" style="margin-top:8px" placeholder="שם קטגוריה חדשה" data-f="category" value="${esc(f.category)}">` : ""}
+
+        ${f.category ? `<div class="field-label">תת-קטגוריה</div>
+        <div class="wrap-chips">${subs.map(s => chip("f-sub", s, s === f.sub && !f.newSub)).join("")}${chip("f-newsub", "", f.newSub, "+ חדשה")}</div>
+        ${f.newSub ? `<input class="inp" style="margin-top:8px" placeholder="שם תת-קטגוריה חדשה" data-f="sub" value="${esc(f.sub)}">` : ""}` : ""}
+
+        <div class="two">
+          <div><div class="field-label">תאריך</div><input class="inp" type="date" data-f="date" value="${esc(f.date)}"></div>
+          <div><div class="field-label">חודש חיוב (יורד מהבנק)</div><input class="inp" type="month" data-f="startMonth" value="${esc(f.startMonth)}"></div>
+        </div>
+
+        <div class="field-label">אמצעי תשלום</div>
+        <div class="wrap-chips">${pms.map(p => chip("f-pay", p, p === f.pay && !f.newPay)).join("")}${chip("f-newpay", "", f.newPay, "+ חדש")}</div>
+        ${f.newPay ? `<input class="inp" style="margin-top:8px" placeholder="אמצעי תשלום חדש" data-f="pay" value="${esc(f.pay)}">` : ""}
+        ${isCard && f.mode === "new" ? `<div class="hint">חיובי כרטיס אשראי נכנסים בייבוא דפי הכרטיס במחשב. אם תרשום כאן — וודא שלא יירשם פעמיים.</div>` : ""}
+
+        ${f.type === "expense" && !f.recurring ? `<div class="toggle-row"><span>מספר תשלומים</span>
+          <div class="stepper"><button data-act="f-inst" data-v="-1">−</button><span class="v">${f.installments}</span><button data-act="f-inst" data-v="1">+</button></div></div>
+          ${f.installments > 1 && Number(f.amount) > 0 ? `<div class="small muted" style="margin-top:4px">${f.installments} תשלומים × ${formatCurrency(Number(f.amount) / f.installments)} לחודש</div>` : ""}` : ""}
+
+        <div class="toggle-row"><span>תנועה הונית <span class="small muted">(לא חלק מהפעילות השוטפת)</span></span><label class="switch"><input type="checkbox" data-f="capital" ${f.capital ? "checked" : ""}><span></span></label></div>
+
+        ${f.mode === "new" ? `<div class="toggle-row"><span>חוזרת כל חודש</span><label class="switch"><input type="checkbox" data-f="recurring" ${f.recurring ? "checked" : ""}><span></span></label></div>
+          ${f.recurring ? `<div class="toggle-row"><span>כמה חודשים</span><div class="stepper"><button data-act="f-rec" data-v="-1">−</button><span class="v">${f.recCount}</span><button data-act="f-rec" data-v="1">+</button></div></div>
+          <div class="small muted" style="margin-top:4px">ייווצרו ${f.recCount} רשומות: מ${HEBREW_MONTHS[sm.monthIndex0]} ${sm.year} עד ${(() => { const e = parseYearMonth(addMonthsToYm(f.startMonth, f.recCount - 1)); return `${HEBREW_MONTHS[e.monthIndex0]} ${e.year}`; })()}</div>` : ""}` : ""}
+
+        ${f.mode === "edit" && f.isSeries ? `<div class="field-label">העדכון חל על</div>
+          <div class="seg"><button class="${f.scope === "this" ? "on i" : ""}" data-act="f-scope" data-v="this">רק החודש הזה</button><button class="${f.scope === "following" ? "on i" : ""}" data-act="f-scope" data-v="following">מהחודש הזה והלאה</button></div>` : ""}
+
+        <div class="field-label">הערה</div>
+        <input class="inp" data-f="note" value="${esc(f.note)}" placeholder="למשל: שם בית העסק" autocomplete="off">
+
+        <div style="margin-top:18px"><button class="btn primary" data-act="f-save">${f.mode === "new" ? "שמירה" : "שמירת שינויים"}</button></div>
+      `);
+      if (focusAmount) setTimeout(() => { const a = $("fAmount"); a && a.focus(); }, 280);
+    }
+    function onFormInput(el) {
+      const k = el.dataset.f; if (!form || !k) return;
+      if (el.type === "checkbox") {
+        form[k] = el.checked;
+        if (k === "recurring") { if (form.recurring) form.installments = 1; renderForm(false); }
+        return;
+      }
+      form[k] = el.value;
+      if (k === "date" && !form.smManual && el.value) { form.startMonth = el.value.slice(0, 7); const smEl = document.querySelector('[data-f=startMonth]'); if (smEl) smEl.value = form.startMonth; }
+      if (k === "startMonth") form.smManual = true;
+      if (k === "amount" && form.installments > 1) { /* preview updates on next render */ }
+    }
+    function saveForm() {
+      const f = form; if (!f) return;
+      const type = f.type;
+      const category = (f.category || "").trim();
+      const subCategory = (f.sub || "").trim() || "כללי";
+      const totalAmount = Number(String(f.amount).replace(/,/g, ""));
+      const installmentsCount = type === "expense" ? Math.max(1, Number(f.installments) || 1) : 1;
+      const startMonth = f.startMonth;
+      const transactionDate = f.date || alignDateToYearMonth(getTodayLocalDateStr(), startMonth);
+      const paymentMethod = (f.pay || "").trim();
+      const isCapital = !!f.capital;
+      const note = (f.note || "").trim();
+      if (isNaN(totalAmount) || totalAmount <= 0) { toast("נא להזין סכום גדול מ-0"); return; }
+      if (!category) { toast("נא לבחור קטגוריה"); return; }
+      if (!startMonth) { toast("נא לבחור חודש חיוב"); return; }
+      if (!paymentMethod) { toast("נא לבחור אמצעי תשלום"); return; }
+
+      const dictKey = type === "expense" ? "expenseCategories" : "incomeCategories";
+      if (!appData.dictionaries[dictKey][category]) appData.dictionaries[dictKey][category] = [];
+      if (subCategory !== "כללי" && !appData.dictionaries[dictKey][category].includes(subCategory)) appData.dictionaries[dictKey][category].push(subCategory);
+      if (!appData.dictionaries.paymentMethods.includes(paymentMethod)) appData.dictionaries.paymentMethods.push(paymentMethod);
+
+      if (f.mode === "edit") {
+        const tx = findTx(f.id); if (!tx) return;
+        if (tx.recurringGroupId && f.scope === "following") {
+          const oldStart = tx.startMonth;
+          appData.transactions.forEach(item => {
+            if (item.recurringGroupId === tx.recurringGroupId && item.startMonth >= oldStart) {
+              Object.assign(item, { category, subCategory, totalAmount, paymentMethod, isCapital, note });
+            }
+          });
+        }
+        Object.assign(tx, { type, category, subCategory, totalAmount, installmentsCount, startMonth, transactionDate, paymentMethod, isCapital, note });
+        closeSheet();
+        commitChange("✓ השינוי נשמר");
+        return;
+      }
+
+      if (f.recurring) {
+        const n = Math.max(2, Number(f.recCount) || 12);
+        const gid = "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        for (let i = 0; i < n; i++) {
+          const ym = addMonthsToYm(startMonth, i);
+          appData.transactions.push({
+            id: "tx_" + Date.now() + "_" + i + "_m" + Math.random().toString(36).slice(2, 6),
+            type, category, subCategory, totalAmount, installmentsCount: 1, startMonth: ym,
+            transactionDate: alignDateToYearMonth(transactionDate, ym), paymentMethod, isCapital, note,
+            recurringGroupId: gid, source: "mobile"
+          });
+        }
+      } else {
+        appData.transactions.push({
+          id: "tx_" + Date.now() + "_m" + Math.random().toString(36).slice(2, 7),
+          type, category, subCategory, totalAmount, installmentsCount, startMonth, transactionDate, paymentMethod, isCapital, note,
+          source: "mobile"
+        });
+      }
+      try { if (type === "expense") localStorage.setItem(K.lastPay, paymentMethod); } catch (e) {}
+      closeSheet();
+      const p = parseYearMonth(startMonth);
+      ui.mYear = p.year; ui.mIdx = p.monthIndex0;
+      commitChange(`✓ נשמר: ${subCategory !== "כללי" ? subCategory : category} ${formatCurrency(totalAmount)}`);
+    }
+    function askDelete(id) {
+      const tx = findTx(id); if (!tx) return;
+      const name = esc(tx.subCategory || tx.category);
+      openSheet(`${sheetHead("מחיקת תנועה")}
+        <p>למחוק את <b>${name}</b> בסך <b>${formatCurrency(tx.totalAmount)}</b>?</p>
+        ${tx.recurringGroupId ? `<button class="btn danger" data-act="del-do" data-id="${esc(id)}" data-v="one">מחק רק את החודש הזה</button>
+          <button class="btn danger" data-act="del-do" data-id="${esc(id)}" data-v="following">מחק את החודש הזה וכל הבאים בסדרה</button>`
+        : `<button class="btn danger" data-act="del-do" data-id="${esc(id)}" data-v="one">כן, למחוק</button>`}
+        <button class="btn ghost" data-act="close-sheet">ביטול</button>`);
+    }
+    function doDelete(id, mode) {
+      const tx = findTx(id); if (!tx) return;
+      if (mode === "following" && tx.recurringGroupId) {
+        appData.transactions = appData.transactions.filter(t => !(t.recurringGroupId === tx.recurringGroupId && t.startMonth >= tx.startMonth));
+      } else {
+        appData.transactions = appData.transactions.filter(t => t.id !== id);
+      }
+      closeSheet();
+      commitChange("🗑️ נמחק");
+    }
+    function openOutflow() {
+      if (!canEdit()) return;
+      const ym = formatYearMonth(ui.mYear, ui.mIdx);
+      const cur = appData.monthlyBankOutflows[ym];
+      openSheet(`${sheetHead("יציאות מהעו״ש — " + monthName(ui.mYear, ui.mIdx))}
+        <div class="small muted">סך כל היציאות מחשבון הבנק בחודש הזה (מדף הבנק). ההפרש מול ההוצאות המפורטות נרשם כ"הוצאות כללי".</div>
+        <input class="amount-input" id="outflowInput" inputmode="decimal" placeholder="0 ₪" value="${cur !== undefined && cur !== null ? esc(cur) : ""}">
+        <div style="margin-top:18px"><button class="btn primary" data-act="outflow-save">שמירה</button>
+        ${cur !== undefined && cur !== null ? `<button class="btn ghost" data-act="outflow-clear">מחיקת הסכום</button>` : ""}</div>`);
+      setTimeout(() => { const a = $("outflowInput"); a && a.focus(); }, 280);
+    }
+    function saveOutflow(clear) {
+      const ym = formatYearMonth(ui.mYear, ui.mIdx);
+      if (clear) delete appData.monthlyBankOutflows[ym];
+      else {
+        const v = Number(String($("outflowInput").value).replace(/,/g, ""));
+        if (isNaN(v) || v < 0) { toast("נא להזין סכום תקין"); return; }
+        appData.monthlyBankOutflows[ym] = v;
+      }
+      closeSheet();
+      commitChange("✓ נשמר");
+    }
+    function openFuture() {
+      const bal = getBalanceAsOfToday(REAL_CURRENT_YEAR);
+      openSheet(`${sheetHead("תנועות עתידיות השנה")}
+        <div class="small muted" style="margin-bottom:8px">תנועות שכבר נרשמו אבל התאריך שלהן עוד לא הגיע. הן לא נכללות ביתרה של היום.</div>
+        <div class="sub" style="background:none;padding:0">${bal.futureItems.map(it => `<div class="tx">
+          <div class="lbl">${esc(it.tx.note || it.tx.subCategory || it.tx.category)}<div class="s">${formatDayMonthHe(it.date)} · ${esc(it.tx.category || "")}</div></div>
+          <div class="amt ${it.sign > 0 ? "inc" : "exp"}">${it.sign > 0 ? "+" : "-"}${money(it.amount)}</div></div>`).join("")}</div>
+        <div class="kv" style="margin-top:8px"><span>יתרה צפויה בסוף השנה</span><span><b>${formatCurrency(bal.yearEndBalance)}</b></span></div>`);
+    }
+    function openSettings() {
+      const f = loadJSON(K.file);
+      const email = localStorage.getItem(K.email);
+      const last = Number(localStorage.getItem(K.lastSync)) || 0;
+      const stateText = { ok: "מחובר ומסונכרן", view: "מחובר — צפייה בלבד", busy: "מסנכרן…", offline: "אין אינטרנט", auth: "צריך להתחבר מחדש", error: "שגיאה: " + (sync.msg || ""), local: "לא מחובר לגוגל", none: "" }[sync.state] || "";
+      openSheet(`${sheetHead("הגדרות וסנכרון")}
+        <div class="card" style="margin-bottom:12px">
+          <h3>Google Drive</h3>
+          ${GOOGLE_CLIENT_ID ? `
+            <div class="kv"><span>מצב</span><span>${esc(stateText)}</span></div>
+            <div class="kv"><span>חשבון</span><span class="small">${esc(email || "—")}</span></div>
+            <div class="kv"><span>קובץ</span><span class="small">${esc((f && f.name) || DATA_FILE_NAME)}${f && f.canEdit === false ? " (צפייה)" : ""}</span></div>
+            <div class="kv"><span>סנכרון אחרון</span><span>${timeAgo(last)}</span></div>
+            <div class="kv"><span>שינויים שממתינים</span><span>${isDirty() ? "כן" : "אין"}</span></div>
+            <div style="margin-top:12px">
+              ${getToken() ? `<button class="btn primary" data-act="sync-now">סנכרן עכשיו</button>` : `<button class="btn primary" data-act="connect">התחבר לגוגל</button>`}
+              ${email ? `<button class="btn ghost" data-act="pick-file">בחירת קובץ נתונים אחר</button><button class="btn ghost" data-act="logout">התנתקות</button>` : ""}
+            </div>` : `
+            <div class="small muted">החיבור לגוגל דרייב עוד לא הוגדר באפליקציה הזו. בינתיים אפשר לטעון קובץ נתונים מהטלפון כדי לצפות.</div>`}
+        </div>
+        <div class="card">
+          <h3>קובץ</h3>
+          <button class="btn ghost" data-act="load-file">טעינת קובץ נתונים מהטלפון</button>
+          <button class="btn ghost" data-act="export">שמירת עותק של הנתונים</button>
+          <div class="small muted" style="margin-top:10px">${appData.transactions.length} תנועות בטלפון · תזרים נייד גרסה ${APP_VERSION}</div>
+        </div>`);
+    }
+    async function pickFile() {
+      try {
+        const files = await listDataFiles();
+        if (!files.length) { toast("לא נמצא קובץ " + DATA_FILE_NAME); return; }
+        openSheet(`${sheetHead("בחירת קובץ נתונים")}
+          ${files.map(x => `<button class="row tap" style="width:100%;text-align:right" data-act="use-file" data-id="${esc(x.id)}">
+            <div class="lbl">${esc(x.name)}<div class="s">${x.ownedByMe ? "שלי" : "שותף איתי: " + esc((x.owners && x.owners[0] && x.owners[0].displayName) || "")} · עודכן ${new Date(x.modifiedTime).toLocaleString("he-IL")}${x.capabilities && x.capabilities.canEdit ? "" : " · צפייה בלבד"}</div></div>
+            <div class="amt link">בחר</div></button>`).join("")}`);
+      } catch (e) { if (e.code === "auth") { setSync("auth"); toast("צריך להתחבר לגוגל קודם"); } else toast("שגיאה: " + e.message); }
+    }
+    function useFile(id) {
+      if (isDirty() && !confirm("יש שינויים בטלפון שעוד לא נשמרו בדרייב. להחליף קובץ בכל זאת? השינויים יאבדו.")) return;
+      saveJSON(K.file, { id });
+      localStorage.removeItem(K.base);
+      setDirty(false);
+      closeSheet();
+      syncNow();
+    }
+    function logout() {
+      if (isDirty() && !confirm("יש שינויים שעוד לא נשמרו בדרייב. להתנתק בכל זאת?")) return;
+      const t = getToken();
+      if (t && gisReady()) { try { google.accounts.oauth2.revoke(t, () => {}); } catch (e) {} }
+      [K.token, K.email, K.file].forEach(k => localStorage.removeItem(k));
+      setSync("auth");
+      closeSheet();
+      toast("התנתקת. הנתונים נשארו בטלפון.");
+    }
+    function loadFromPhoneFile(file) {
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const parsed = JSON.parse(rd.result);
+          if (!Array.isArray(parsed.transactions)) throw new Error("bad");
+          if (appData.transactions.length && !confirm(`לטעון את "${file.name}" (${parsed.transactions.length} תנועות) במקום הנתונים שבטלפון?`)) return;
+          mergeLoadedData(parsed);
+          saveLocal();
+          saveJSON(K.base, rd.result);
+          setDirty(false);
+          closeSheet();
+          render();
+          toast("✓ הנתונים נטענו");
+        } catch (e) { toast("הקובץ לא תקין"); }
+      };
+      rd.readAsText(file);
+    }
+    function exportData() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = `finance_phone_copy_${getTodayLocalDateStr()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    // ==================== EVENTS ====================
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-act]"); if (!el) return;
+      const a = el.dataset.act, v = el.dataset.v;
+      switch (a) {
+        case "tab": ui.tab = v; window.scrollTo(0, 0); render(); if (v === "month") scrollMonthChip(); break;
+        case "add": openAdd(); break;
+        case "settings": openSettings(); break;
+        case "close-sheet": closeSheet(); break;
+        case "sync-chip":
+          if (sync.state === "auth" || (!getToken() && GOOGLE_CLIENT_ID)) connectGoogle();
+          else if (sync.state === "local" || !GOOGLE_CLIENT_ID) openSettings();
+          else syncNow();
+          break;
+        case "connect": connectGoogle(); break;
+        case "sync-now": closeSheet(); syncNow(); break;
+        case "pick-file": pickFile(); break;
+        case "use-file": useFile(el.dataset.id); break;
+        case "logout": logout(); break;
+        case "load-file": $("fileInput").click(); break;
+        case "export": exportData(); break;
+        case "future": openFuture(); break;
+        case "goto-month":
+          ui.tab = "month"; ui.mYear = Number(el.dataset.y); ui.mIdx = Number(el.dataset.m);
+          if (el.dataset.cat) ui.open.add(`e|${el.dataset.cat}`);
+          window.scrollTo(0, 0); render(); scrollMonthChip(); break;
+        case "month-step": {
+          const t = ui.mYear * 12 + ui.mIdx + Number(v);
+          ui.mYear = Math.floor(t / 12); ui.mIdx = t % 12; render(); scrollMonthChip(); break;
+        }
+        case "month-set": ui.mIdx = Number(el.dataset.m); render(); scrollMonthChip(); break;
+        case "toggle": { const k = el.dataset.k; ui.open.has(k) ? ui.open.delete(k) : ui.open.add(k); el.parentElement.classList.toggle("open"); break; }
+        case "tx": openTxDetail(el.dataset.id, Number(el.dataset.y), Number(el.dataset.m)); break;
+        case "edit": openEdit(el.dataset.id); break;
+        case "delete": askDelete(el.dataset.id); break;
+        case "del-do": doDelete(el.dataset.id, v); break;
+        case "outflow": openOutflow(); break;
+        case "outflow-save": saveOutflow(false); break;
+        case "outflow-clear": saveOutflow(true); break;
+        case "year-set": ui.yYear = Number(v); render(); break;
+        case "q-set":
+          ui.q[el.dataset.k] = v;
+          if (el.dataset.k === "type") { ui.q.cat = ""; ui.q.sub = ""; }
+          render(); break;
+        case "q-cat": {
+          const yy = Number(el.dataset.y);
+          ui.tab = "search"; ui.q.type = "expense"; ui.q.text = ""; ui.q.sub = "";
+          ui.q.cat = v === GENERAL_LABEL ? "" : v;
+          if (yy === REAL_CURRENT_YEAR) ui.q.period = "ytd";
+          else if (yy === REAL_CURRENT_YEAR - 1) ui.q.period = "lastyear";
+          else { ui.q.period = "custom"; ui.q.from = `${yy}-01`; ui.q.to = `${yy}-12`; }
+          window.scrollTo(0, 0); render(); break;
+        }
+        // form
+        case "f-type": form.type = v; form.category = ""; form.sub = ""; form.newCat = form.newSub = false; form.installments = 1;
+          if (v === "income") { const pms = appData.dictionaries.paymentMethods; if (pms.includes("העברה בנקאית")) form.pay = "העברה בנקאית"; }
+          renderForm(false); break;
+        case "f-cat": form.category = v; form.newCat = false; form.sub = ""; form.newSub = false; renderForm(false); break;
+        case "f-newcat": form.newCat = true; form.category = ""; form.sub = ""; renderForm(false); break;
+        case "f-sub": form.sub = v; form.newSub = false; renderForm(false); break;
+        case "f-newsub": form.newSub = true; form.sub = ""; renderForm(false); break;
+        case "f-pay": form.pay = v; form.newPay = false; renderForm(false); break;
+        case "f-newpay": form.newPay = true; form.pay = ""; renderForm(false); break;
+        case "f-inst": form.installments = Math.max(1, Math.min(60, form.installments + Number(v))); renderForm(false); break;
+        case "f-rec": form.recCount = Math.max(2, Math.min(60, form.recCount + Number(v))); renderForm(false); break;
+        case "f-scope": form.scope = v; renderForm(false); break;
+        case "f-save": saveForm(); break;
+      }
+    });
+    function keepSheetScroll(fn) { const s = $("sheet"), top = s.scrollTop; fn(); s.scrollTop = top; }
+    // re-rendering the form must not jump the sheet back to the top
+    const _renderForm = renderForm;
+    renderForm = function (focus) { if (sheetOpen && form) keepSheetScroll(() => _renderForm(focus)); else _renderForm(focus); };
+
+    document.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.dataset.f) onFormInput(el);
+      if (el.dataset.q) {
+        const k = el.dataset.q;
+        ui.q[k] = el.type === "checkbox" ? el.checked : el.value;
+        if (k === "cat") ui.q.sub = "";
+        if (k === "text") { clearTimeout(viewSearch._t); viewSearch._t = setTimeout(() => { render(); const i = $("qText"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); }
+        else render();
+      }
+    });
+    document.addEventListener("change", (e) => {
+      const el = e.target;
+      if (el.dataset.f === "amount" && form && form.installments > 1) renderForm(false);
+    });
+    $("fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadFromPhoneFile(f); e.target.value = ""; });
+    function scrollMonthChip() {
+      requestAnimationFrame(() => { const c = document.querySelector("#monthChips .chip.on"); if (c) c.scrollIntoView({ inline: "center", block: "nearest" }); });
+    }
+
+    window.addEventListener("online", () => scheduleSync(300));
+    window.addEventListener("offline", () => setSync("offline"));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") { if (getToken()) scheduleSync(300); else if (GOOGLE_CLIENT_ID) setSync("auth"); }
+    });
+    setInterval(() => { if (document.visibilityState === "visible" && getToken() && !sync.busy && !sheetOpen) syncNow(); }, 90000);
+
+    // ==================== START ====================
+    (function start() {
+      $("todayLabel").textContent = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
+      const raw = localStorage.getItem(K.local);
+      if (raw) { try { mergeLoadedData(JSON.parse(raw)); } catch (e) {} }
+      if (!GOOGLE_CLIENT_ID) sync.state = "local";
+      else if (!navigator.onLine) sync.state = "offline";
+      else if (!getToken()) sync.state = "auth";
+      const f = loadJSON(K.file); if (f && f.canEdit === false) sync.canEdit = false;
+      render();
+      if (GOOGLE_CLIENT_ID) { loadGis(); if (getToken()) syncNow(); }
+    })();
+
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
