@@ -884,9 +884,14 @@
           if (!j.trashed) { f = { id: j.id, name: j.name, canEdit: !!(j.capabilities && j.capabilities.canEdit) }; saveJSON(K.file, f); return f; }
         } catch (e) { if (e.code !== 404) throw e; }
       }
-      const files = await listDataFiles();
+      // there may be old copies with the same name in other folders: the real file is the one directly in
+      // "My Drive" (האחסון שלי). For someone the file is shared with (view only) — the shared file.
+      const q = encodeURIComponent(`name='${DATA_FILE_NAME}' and 'root' in parents and trashed=false`);
+      const rr = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,name,capabilities(canEdit))`);
+      const inRoot = (await rr.json()).files || [];
+      const files = inRoot.length ? inRoot : (await listDataFiles()).filter(x => !x.ownedByMe);
       if (!files.length) { const e = new Error("nofile"); e.code = "nofile"; throw e; }
-      const pickF = files.find(x => x.ownedByMe) || files[0];
+      const pickF = files[0];
       f = { id: pickF.id, name: pickF.name, canEdit: !!(pickF.capabilities && pickF.capabilities.canEdit) };
       saveJSON(K.file, f);
       return f;
@@ -1708,9 +1713,18 @@
       try {
         const files = await listDataFiles();
         if (!files.length) { toast("לא נמצא קובץ " + DATA_FILE_NAME); return; }
+        const folderNames = {};
+        for (const x of files) {
+          try {
+            const j = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${x.id}?fields=parents`)).json();
+            const p = (j.parents || [])[0];
+            if (p) { const pj = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${p}?fields=name`)).json(); folderNames[x.id] = pj.name; }
+          } catch (e) {}
+        }
+        const cur = (loadJSON(K.file) || {}).id;
         openSheet(`${sheetHead("בחירת קובץ נתונים")}
           ${files.map(x => `<button class="row tap" style="width:100%;text-align:right" data-act="use-file" data-id="${esc(x.id)}">
-            <div class="lbl">${esc(x.name)}<div class="s">${x.ownedByMe ? "שלי" : "שותף איתי: " + esc((x.owners && x.owners[0] && x.owners[0].displayName) || "")} · עודכן ${new Date(x.modifiedTime).toLocaleString("he-IL")}${x.capabilities && x.capabilities.canEdit ? "" : " · צפייה בלבד"}</div></div>
+            <div class="lbl">${x.id === cur ? "✓ " : ""}${esc(x.name)}<div class="s">${folderNames[x.id] ? "תיקייה: " + esc(folderNames[x.id]) + " · " : ""}${x.ownedByMe ? "שלי" : "שותף איתי: " + esc((x.owners && x.owners[0] && x.owners[0].displayName) || "")} · עודכן ${new Date(x.modifiedTime).toLocaleString("he-IL")}${x.capabilities && x.capabilities.canEdit ? "" : " · צפייה בלבד"}</div></div>
             <div class="amt link">בחר</div></button>`).join("")}`);
       } catch (e) { if (e.code === "auth") { setSync("auth"); toast("צריך להתחבר לגוגל קודם"); } else toast("שגיאה: " + e.message); }
     }
