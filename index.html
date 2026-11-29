@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#06101f" />
-  <title>תזרים נייד • גרסה 1</title>
+  <title>תזרים נייד • גרסה 2</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -212,10 +212,43 @@
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .empty { text-align: center; color: var(--light); padding: 26px 10px; }
     .fade-in { animation: fadeIn .35s ease both; }
+
+    /* v2: lock screen */
+    #lock { position: fixed; inset: 0; z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); text-align: center;
+      background: radial-gradient(90% 50% at 50% 0%, rgba(45, 212, 191, 0.14), transparent 70%), var(--bg); }
+    #lock.show { display: flex; }
+    body.locked header.top, body.locked main, body.locked nav.bottom, body.locked .sheet, body.locked .sheet-backdrop { visibility: hidden; }
+    .lock-logo { width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #04111f;
+      background: linear-gradient(135deg, var(--accent), var(--primary)); box-shadow: 0 10px 30px rgba(45, 212, 191, 0.3); }
+    .lock-title { font-size: 20px; font-weight: 700; margin-top: 16px; }
+    .lock-sub { font-size: 13.5px; color: var(--light); min-height: 20px; margin-top: 6px; max-width: 300px; }
+    .lock-sub.err { color: var(--danger); }
+    .pin-dots { display: flex; gap: 18px; margin: 24px 0 28px; direction: ltr; }
+    .pin-dots i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--light); transition: .15s; }
+    .pin-dots i.on { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+    .pin-dots.shake { animation: shake .4s; }
+    @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+    .keypad { display: grid; grid-template-columns: repeat(3, 74px); gap: 14px 22px; direction: ltr; }
+    .keypad button { width: 74px; height: 74px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); font-size: 28px; font-weight: 600; }
+    .keypad button:active { background: var(--hover); transform: scale(.96); }
+    .keypad button.ghost { background: none; border: 0; font-size: 24px; color: var(--muted); }
+    .keypad button.ghost svg { width: 34px; height: 34px; }
+    .keypad span { width: 74px; height: 74px; }
+    .lock-link { margin-top: 22px; color: var(--light); font-size: 13.5px; text-decoration: underline; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   </style>
 </head>
-<body>
+<body class="locked">
+  <!-- v2: entry-code lock screen. Covers everything until the code (or fingerprint) is given. -->
+  <div id="lock" class="show" role="dialog" aria-modal="true" aria-label="נעילה">
+    <div class="lock-logo">₪</div>
+    <div class="lock-title" id="lockTitle">תזרים אישי</div>
+    <div class="lock-sub" id="lockSub"></div>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="keypad" id="keypad"></div>
+    <div id="lockLinks"></div>
+  </div>
   <header class="top">
     <div class="brand">
       <div class="logo">₪</div>
@@ -260,7 +293,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 1;
+    const APP_VERSION = 2;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -274,7 +307,12 @@
       email: "pfm_m_email",
       lastSync: "pfm_m_lastsync",
       prev: "pfm_m_prev",         // the Drive content just before this phone's last upload (emergency copy)
-      lastPay: "pfm_m_lastpay"
+      lastPay: "pfm_m_lastpay",
+      pin: "pfm_m_pin",           // {salt, hash} of the entry code (the code itself is never stored)
+      pinWait: "pfm_m_pinwait",   // {fails, until} — slows down guessing
+      bio: "pfm_m_bio",           // fingerprint credential id (if turned on)
+      lockAfter: "pfm_m_lockafter",
+      hiddenAt: "pfm_m_hiddenat"
     };
 
     // ===ENGINE-START===
@@ -856,6 +894,7 @@
         },
         error_callback: () => setSync("auth", "חלון ההתחברות נסגר")
       });
+      lock.skipNextHide = true;   // the Google window must not lock the app
       client.requestAccessToken({ prompt: localStorage.getItem(K.email) ? "" : "consent" });
     }
     async function driveFetch(url, opts = {}) {
@@ -1702,6 +1741,7 @@
             </div>` : `
             <div class="small muted">החיבור לגוגל דרייב עוד לא הוגדר באפליקציה הזו. בינתיים אפשר לטעון קובץ נתונים מהטלפון כדי לצפות.</div>`}
         </div>
+        ${lockSettingsHtml()}
         <div class="card">
           <h3>קובץ</h3>
           <button class="btn ghost" data-act="load-file">טעינת קובץ נתונים מהטלפון</button>
@@ -1789,7 +1829,7 @@
         case "pick-file": pickFile(); break;
         case "use-file": useFile(el.dataset.id); break;
         case "logout": logout(); break;
-        case "load-file": $("fileInput").click(); break;
+        case "load-file": lock.skipNextHide = true; $("fileInput").click(); break;
         case "export": exportData(); break;
         case "future": openFuture(); break;
         case "goto-month":
@@ -1864,6 +1904,195 @@
       requestAnimationFrame(() => { const c = document.querySelector("#monthChips .chip.on"); if (c) c.scrollIntoView({ inline: "center", block: "nearest" }); });
     }
 
+    // ==================== v2: ENTRY CODE (PIN) + FINGERPRINT ====================
+    // The app opens only after the 4-digit code (or the phone's fingerprint). It locks again when you leave
+    // the app for longer than the chosen time. Only a scrambled form of the code is kept (PBKDF2 + salt).
+    // Forgot the code → the phone's copy is erased (the data stays safe in Google Drive) and you sign in again.
+    const PIN_LEN = 4;
+    const lock = { mode: null, entry: "", first: "", skipNextHide: false };
+    let bioAvail = false;
+    const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    async function hashPin(pin, saltB64) {
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: unb64(saltB64), iterations: 150000, hash: "SHA-256" }, key, 256);
+      return b64(bits);
+    }
+    const pinInfo = () => loadJSON(K.pin);
+    const pinWait = () => loadJSON(K.pinWait) || { fails: 0, until: 0 };
+    function lockAfterSec() { const v = Number(localStorage.getItem(K.lockAfter)); return isNaN(v) || localStorage.getItem(K.lockAfter) === null ? 60 : v; }
+    function bioEnabled() { return !!localStorage.getItem(K.bio) && !!window.PublicKeyCredential; }
+    async function checkBioAvail() {
+      try { bioAvail = !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { bioAvail = false; }
+    }
+
+    function showLock(mode) {
+      if (sheetOpen) closeSheet();
+      lock.mode = mode; lock.entry = ""; lock.first = mode === "setup2" ? lock.first : "";
+      document.body.classList.add("locked");
+      $("lock").classList.add("show");
+      renderLock();
+      if (mode === "unlock" && bioEnabled()) setTimeout(() => tryBio(false), 400);
+    }
+    function hideLock() {
+      lock.mode = null; lock.entry = "";
+      document.body.classList.remove("locked");
+      $("lock").classList.remove("show");
+    }
+    function renderLock(msg = "", isErr = false) {
+      const m = lock.mode;
+      const titles = { setup1: "בחר קוד כניסה", setup2: "הזן את הקוד שוב", unlock: "הזן קוד כניסה", "change-old": "הזן את הקוד הנוכחי" };
+      const subs = { setup1: "4 ספרות. הקוד ישמש לפתיחת האפליקציה בטלפון הזה.", setup2: "לאישור הקוד", unlock: "", "change-old": "כדי לבחור קוד חדש" };
+      $("lockTitle").textContent = titles[m] || "תזרים אישי";
+      const w = pinWait();
+      if (!msg && w.until > Date.now()) { msg = `יותר מדי ניסיונות. נסה שוב בעוד ${Math.ceil((w.until - Date.now()) / 1000)} שניות`; isErr = true; }
+      const sub = $("lockSub"); sub.textContent = msg || subs[m] || ""; sub.classList.toggle("err", isErr);
+      renderDots();
+      const bioBtn = m === "unlock" && bioEnabled()
+        ? `<button class="ghost" data-act="pin-bio" aria-label="טביעת אצבע"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 9.5A3.5 3.5 0 0 1 15.5 11v1.5"/><path d="M5.5 15.5c.4-1.3.5-2.6.5-4a6 6 0 0 1 11.7-1.9"/><path d="M15.5 15.5c-.2 1.6-.7 3.1-1.4 4.5"/><path d="M18.2 13.5c0 .9-.1 1.8-.2 2.6"/><path d="M3.6 8.5A9 9 0 0 1 19 5.3"/></svg></button>`
+        : `<span></span>`;
+      const k = d => `<button data-act="pin-d" data-v="${d}">${d}</button>`;
+      $("keypad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k).join("") + bioBtn + k(0) +
+        `<button class="ghost" data-act="pin-del" aria-label="מחיקה">⌫</button>`;
+      $("lockLinks").innerHTML = m === "unlock" ? `<button class="lock-link" data-act="pin-forgot">שכחתי את הקוד</button>`
+        : m === "change-old" || (m && m.startsWith("setup") && pinInfo()) ? `<button class="lock-link" data-act="pin-cancel">ביטול</button>` : "";
+    }
+    function renderDots() {
+      $("pinDots").innerHTML = Array.from({ length: PIN_LEN }, (_, i) => `<i class="${i < lock.entry.length ? "on" : ""}"></i>`).join("");
+    }
+    function shakeDots() { const d = $("pinDots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+    function pinDigit(d) {
+      if (!lock.mode || pinWait().until > Date.now()) { renderLock(); return; }
+      if (lock.entry.length >= PIN_LEN) return;
+      lock.entry += d; renderDots();
+      if (lock.entry.length === PIN_LEN) setTimeout(submitPin, 120);
+    }
+    async function submitPin() {
+      const e = lock.entry;
+      if (lock.mode === "setup1") { lock.first = e; lock.mode = "setup2"; lock.entry = ""; renderLock(); return; }
+      if (lock.mode === "setup2") {
+        if (e !== lock.first) { lock.mode = "setup1"; lock.entry = ""; lock.first = ""; shakeDots(); renderLock("הקודים לא תואמים — בחר שוב", true); return; }
+        const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+        saveJSON(K.pin, { salt, hash: await hashPin(e, salt) });
+        localStorage.removeItem(K.pinWait);
+        hideLock();
+        toast("✓ קוד הכניסה נשמר");
+        if (bioAvail && !bioEnabled()) offerBio();
+        return;
+      }
+      const p = pinInfo();
+      const ok = !!p && (await hashPin(e, p.salt)) === p.hash;
+      if (ok) {
+        localStorage.removeItem(K.pinWait);
+        if (lock.mode === "change-old") { lock.mode = "setup1"; lock.entry = ""; renderLock(); return; }
+        hideLock(); afterUnlock(); return;
+      }
+      const w = pinWait(); w.fails++;
+      lock.entry = ""; shakeDots();
+      if (w.fails >= 5) {
+        const wait = Math.min(3600, 30 * Math.pow(2, w.fails - 5));
+        w.until = Date.now() + wait * 1000;
+        saveJSON(K.pinWait, w);
+        renderLock();
+        setTimeout(() => { if (lock.mode) renderLock(); }, wait * 1000 + 50);
+      } else {
+        saveJSON(K.pinWait, w);
+        renderLock(`קוד שגוי (ניסיון ${w.fails} מתוך 5)`, true);
+      }
+    }
+    function afterUnlock() {
+      try { localStorage.removeItem(K.hiddenAt); } catch (e) {}
+      if (getToken()) scheduleSync(300);
+    }
+    async function enableBio() {
+      lock.skipNextHide = true;
+      try {
+        const cred = await navigator.credentials.create({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: "תזרים אישי" },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "tazrim", displayName: "תזרים אישי" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+          timeout: 60000, attestation: "none"
+        } });
+        localStorage.setItem(K.bio, b64(cred.rawId));
+        toast("✓ פתיחה בטביעת אצבע הופעלה");
+        return true;
+      } catch (e) { toast("טביעת האצבע לא הופעלה"); return false; }
+    }
+    async function tryBio(fromTap) {
+      if (!bioEnabled() || lock.mode !== "unlock") return;
+      if (pinWait().until > Date.now()) return;
+      try {
+        await navigator.credentials.get({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [{ type: "public-key", id: unb64(localStorage.getItem(K.bio)) }],
+          userVerification: "required", timeout: 60000
+        } });
+        if (lock.mode === "unlock") { localStorage.removeItem(K.pinWait); hideLock(); afterUnlock(); }
+      } catch (e) { if (fromTap) renderLock("טביעת האצבע לא אושרה — אפשר להזין קוד", true); }
+    }
+    function offerBio() {
+      openSheet(`${sheetHead("פתיחה בטביעת אצבע")}
+        <p class="muted">לפתוח את האפליקציה גם בטביעת אצבע (או בנעילת המסך של הטלפון)? הקוד ימשיך לעבוד תמיד.</p>
+        <button class="btn primary" data-act="bio-on">כן, להפעיל</button>
+        <button class="btn ghost" data-act="close-sheet">לא עכשיו</button>`);
+    }
+    function forgotPin() {
+      const warn = isDirty() ? "\n\n⚠️ יש בטלפון שינויים שעוד לא נשלחו לדרייב — הם יימחקו." : "";
+      if (!confirm("לאפס את הקוד?\nהנתונים בטלפון יימחקו (הם שמורים בגוגל דרייב), ותצטרך להתחבר שוב לגוגל ולבחור קוד חדש." + warn)) return;
+      Object.keys(localStorage).filter(k => k.startsWith("pfm_m_")).forEach(k => localStorage.removeItem(k));
+      location.reload();
+    }
+    function lockSettingsHtml() {
+      const la = lockAfterSec();
+      const opt = (v, l) => `<button class="chip ${la === v ? "on" : ""}" data-act="lock-after" data-v="${v}">${l}</button>`;
+      return `<div class="card" style="margin-bottom:12px">
+        <h3>אבטחה</h3>
+        ${bioAvail ? `<div class="toggle-row" style="margin-top:0"><span>פתיחה בטביעת אצבע</span><label class="switch"><input type="checkbox" data-act="bio-toggle" ${bioEnabled() ? "checked" : ""}><span></span></label></div>` : ""}
+        <div class="field-label">נעילה אוטומטית אחרי יציאה מהאפליקציה</div>
+        <div class="wrap-chips">${opt(0, "מיד")}${opt(60, "אחרי דקה")}${opt(300, "אחרי 5 דקות")}</div>
+        <div style="margin-top:12px"><button class="btn ghost" data-act="pin-change">שינוי קוד כניסה</button><button class="btn ghost" data-act="lock-now">נעילה עכשיו</button></div>
+      </div>`;
+    }
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-act]"); if (!el) return;
+      const v = el.dataset.v;
+      switch (el.dataset.act) {
+        case "pin-d": pinDigit(v); break;
+        case "pin-del": lock.entry = lock.entry.slice(0, -1); renderDots(); break;
+        case "pin-bio": tryBio(true); break;
+        case "pin-forgot": forgotPin(); break;
+        case "pin-cancel": hideLock(); break;
+        case "pin-change": closeSheet(); showLock("change-old"); break;
+        case "lock-now": closeSheet(); showLock("unlock"); break;
+        case "lock-after": try { localStorage.setItem(K.lockAfter, String(Number(v))); } catch (er) {} openSettings(); break;
+        case "bio-on": enableBio().then(() => closeSheet()); break;
+        case "bio-toggle":
+          e.preventDefault();
+          if (bioEnabled()) { localStorage.removeItem(K.bio); toast("פתיחה בטביעת אצבע כובתה"); openSettings(); }
+          else enableBio().then(() => openSettings());
+          break;
+      }
+    });
+    // keyboard digits (e.g. when testing on a computer)
+    document.addEventListener("keydown", (e) => {
+      if (!lock.mode) return;
+      if (/^[0-9]$/.test(e.key)) pinDigit(e.key);
+      else if (e.key === "Backspace") { lock.entry = lock.entry.slice(0, -1); renderDots(); }
+    });
+    // lock again after leaving the app (not when leaving only for the Google sign-in window or a file picker)
+    document.addEventListener("visibilitychange", () => {
+      if (!pinInfo()) return;
+      if (document.visibilityState === "hidden") {
+        if (lock.skipNextHide) { lock.skipNextHide = false; return; }
+        if (!lock.mode) try { localStorage.setItem(K.hiddenAt, String(Date.now())); } catch (e) {}
+      } else if (!lock.mode) {
+        const t = Number(localStorage.getItem(K.hiddenAt)) || 0;
+        if (t && Date.now() - t >= lockAfterSec() * 1000) showLock("unlock");
+      }
+    });
+
     window.addEventListener("online", () => scheduleSync(300));
     window.addEventListener("offline", () => setSync("offline"));
     document.addEventListener("visibilitychange", () => {
@@ -1881,6 +2110,8 @@
       else if (!getToken()) sync.state = "auth";
       const f = loadJSON(K.file); if (f && f.canEdit === false) sync.canEdit = false;
       render();
+      checkBioAvail();
+      showLock(pinInfo() ? "unlock" : "setup1");   // v2: always starts locked
       if (GOOGLE_CLIENT_ID) { loadGis(); if (getToken()) syncNow(); }
     })();
 
