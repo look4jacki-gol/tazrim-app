@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#06101f" />
-  <title>תזרים נייד • גרסה 2</title>
+  <title>תזרים נייד • גרסה 3</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -293,7 +293,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 2;
+    const APP_VERSION = 3;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -697,6 +697,7 @@
       appData.yearlySettings = parsed.yearlySettings || {};
       appData.monthlyBankOutflows = parsed.monthlyBankOutflows || {};
       appData.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+      appData.pensionReports = Array.isArray(parsed.pensionReports) ? parsed.pensionReports : [];
       const d = parsed.dictionaries || {};
       appData.dictionaries = {
         expenseCategories: d.expenseCategories || JSON.parse(JSON.stringify(DEFAULT_EXPENSE_CATEGORIES)),
@@ -763,6 +764,19 @@
         keys.forEach(k => { const v = pick(b[k], m[k], t[k]); if (v !== undefined) out[k] = v; });
         return out;
       };
+      // pension reports: one entry per report (reportDate + owner). Keep every report from either side.
+      const pKey = r => r ? `${r.reportDate}|${r.owner}` : "";
+      const PB = new Map(), PM = new Map(), PT = new Map(), pOrder = [];
+      (base.pensionReports || []).forEach(r => PB.set(pKey(r), r));
+      (mine.pensionReports || []).forEach(r => { PM.set(pKey(r), r); if (!pOrder.includes(pKey(r))) pOrder.push(pKey(r)); });
+      (theirs.pensionReports || []).forEach(r => { PT.set(pKey(r), r); if (!pOrder.includes(pKey(r))) pOrder.push(pKey(r)); });
+      PB.forEach((_, k) => { if (!pOrder.includes(k)) pOrder.push(k); });
+      const pensionReports = [];
+      // a side that has no pensionReports at all (older version) must not count as "deleted everything"
+      pOrder.forEach(k => {
+        const v = (PM.has(k) && PT.has(k)) ? pick(PB.get(k), PM.get(k), PT.get(k)) : (PT.get(k) || PM.get(k) || PB.get(k));
+        if (v !== undefined) pensionReports.push(v);
+      });
       const bd = base.dictionaries || {}, md = mine.dictionaries || {}, td = theirs.dictionaries || {};
       let paymentMethods = pick(bd.paymentMethods, md.paymentMethods, td.paymentMethods);
       if (S(md.paymentMethods) !== S(bd.paymentMethods) && S(td.paymentMethods) !== S(bd.paymentMethods)) {
@@ -773,6 +787,7 @@
         yearlySettings: mergeKeyed(base.yearlySettings, mine.yearlySettings, theirs.yearlySettings),
         monthlyBankOutflows: mergeKeyed(base.monthlyBankOutflows, mine.monthlyBankOutflows, theirs.monthlyBankOutflows),
         transactions,
+        pensionReports,
         dictionaries: {
           ...td,
           expenseCategories: mergeKeyed(bd.expenseCategories, md.expenseCategories, td.expenseCategories),
@@ -1385,6 +1400,28 @@
     }
 
     // ---------- YEAR ----------
+    // v2 (phone): read-only pension summary, shown on the year tab. Data comes from pensionReports (desktop fills it).
+    function pensionCardHtml() {
+      const reps = Array.isArray(appData.pensionReports) ? appData.pensionReports : [];
+      if (!reps.length) return "";
+      const owners = [...new Set(reps.map(r => r.owner))];
+      const rows = owners.map(o => {
+        const list = reps.filter(r => r.owner === o);
+        const cur = list[list.length - 1], prev = list[list.length - 2];
+        const d = prev ? cur.totalBalance - prev.totalBalance : null;
+        const ytd = cur.startOfYearBalance == null ? null : cur.totalBalance - cur.startOfYearBalance;
+        const sub = [ytd === null ? "" : `מתחילת השנה ${ytd >= 0 ? "+" : "−"}${formatCurrency(Math.abs(ytd))}`,
+                     d === null ? "" : `מהדוח הקודם ${d >= 0 ? "+" : "−"}${formatCurrency(Math.abs(d))}`].filter(Boolean).join(" · ");
+        return `<div class="row" style="flex-wrap:wrap"><span style="flex:1">${escapeHtml(o)}</span><span class="num">${formatCurrency(cur.totalBalance)}</span>${sub ? `<div class="small muted" style="flex-basis:100%">${sub}</div>` : ""}</div>`;
+      }).join("");
+      const last = reps[reps.length - 1];
+      return `<div class="card" style="margin-bottom:12px">
+        <h3>פנסיה וחיסכון</h3>
+        ${rows}
+        <div class="small muted" style="margin-top:8px">דוח מתאריך ${fmtDate(last.reportDate)} · קריאה בלבד</div>
+      </div>`;
+    }
+
     function viewYear() {
       const y = ui.yYear;
       const years = yearsWithData();
@@ -1428,6 +1465,7 @@
 
       return `<div>
         <div class="chips">${years.map(yy => `<button class="chip ${yy === y ? "on" : ""}" data-act="year-set" data-v="${yy}">${yy}</button>`).join("")}</div>
+        ${pensionCardHtml()}
         <div class="card">
           <h3>${isCur ? `מתחילת השנה (${elapsed} חודשים)` : `שנת ${y}`}</h3>
           <div class="kpis">
