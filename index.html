@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#06101f" />
-  <title>תזרים נייד • גרסה 3</title>
+  <title>תזרים נייד • גרסה 4</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -293,7 +293,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 3;
+    const APP_VERSION = 4;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -1185,9 +1185,15 @@
         <div class="card">
           <h3>${HEBREW_MONTHS[REAL_CURRENT_MONTH_INDEX]} — החודש <span class="spacer"></span><button class="link" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}">לפירוט ›</button></h3>
           <div class="kpis">
-            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(md.incomeTotal)}</div></div>
-            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(md.expenseTotal)}</div></div>
-            <div class="kpi"><div class="k">מאזן</div><div class="v ${md.netFlow >= 0 ? "inc" : "exp"}">${money0(md.netFlow)}</div></div>
+            ${(() => {
+              // v4: same as the month screen — totals include capital items, capital part on its own line
+              const ci = md.capitalItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
+              const ce = md.capitalExpense, inA = md.incomeTotal + ci, exA = md.expenseTotal + ce, nA = inA - exA;
+              const note = v => v > 0 ? `<div class="small cap">מתוכן הוני ${money0(v)}</div>` : "";
+              return `<div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(inA)}</div>${note(ci)}</div>
+            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(exA)}</div>${note(ce)}</div>
+            <div class="kpi"><div class="k">מאזן</div><div class="v ${nA >= 0 ? "inc" : "exp"}">${money0(nA)}</div>${(ci || ce) ? `<div class="small muted">שוטף ${money0(md.netFlow)}</div>` : ""}</div>`;
+            })()}
           </div>
           ${avgExp > 0 ? `<div style="margin-top:12px" class="small muted">הוצאות החודש לעומת הממוצע החודשי (${fmt0(avgExp)}): <b class="${vsAvg > 100 ? "exp" : "inc"}">${vsAvg}%</b></div>
           <div class="bar"><i style="width:0" data-w="${Math.min(100, vsAvg)}"></i></div>` : ""}
@@ -1258,6 +1264,11 @@
       const exp = groupByCategory(md.expenseItems).sort((a, b) => b.total - a.total);
       const inc = groupByCategory(md.incomeItems).sort((a, b) => b.total - a.total);
       const capItems = md.capitalItems;
+      // v4: like the PC month page — totals include capital items, with the capital part shown on its own line
+      const capInc = capItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
+      const capExp = md.capitalExpense;
+      const incAll = md.incomeTotal + capInc, expAll = md.expenseTotal + capExp, netAll = incAll - expAll;
+      const capNote = v => v > 0 ? `<div class="small cap">מתוכן הוני ${money0(v)}</div>` : "";
       const months = [];
       for (let i = 0; i < 12; i++) months.push(i);
       return `<div>
@@ -1270,9 +1281,9 @@
 
         <div class="card">
           <div class="kpis">
-            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(md.incomeTotal)}</div></div>
-            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(md.expenseTotal)}</div></div>
-            <div class="kpi"><div class="k">מאזן</div><div class="v ${md.netFlow >= 0 ? "inc" : "exp"}">${money0(md.netFlow)}</div></div>
+            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(incAll)}</div>${capNote(capInc)}</div>
+            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(expAll)}</div>${capNote(capExp)}</div>
+            <div class="kpi"><div class="k">מאזן</div><div class="v ${netAll >= 0 ? "inc" : "exp"}">${money0(netAll)}</div>${(capInc || capExp) ? `<div class="small muted">שוטף ${money0(md.netFlow)}</div>` : ""}</div>
           </div>
           <div class="row tap" data-act="outflow" style="margin-top:8px">
             <div class="lbl">יציאות מהעו״ש (מדף הבנק)<div class="s">${md.hasBankOutflow ? `מתוכן הוצאה כללית ${formatCurrency(md.generalExpense)}` : "עוד לא הוזן"}</div></div>
