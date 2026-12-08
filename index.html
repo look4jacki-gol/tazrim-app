@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#06101f" />
-  <title>תזרים נייד • גרסה 4</title>
+  <title>תזרים נייד • גרסה 5</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -237,6 +237,18 @@
     .keypad span { width: 74px; height: 74px; }
     .lock-link { margin-top: 22px; color: var(--light); font-size: 13.5px; text-decoration: underline; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    /* v5: compact tables (pension per owner, tracking & renewals) */
+    .mt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .mt th { font-size: 11.5px; font-weight: 600; color: var(--light); text-align: right; padding: 0 4px 6px; }
+    .mt td { padding: 8px 4px; border-top: 1px solid rgba(96,165,250,0.10); vertical-align: top; }
+    .mt .n { text-align: left; white-space: nowrap; }
+    .mt td .s { font-size: 11.5px; color: var(--light); }
+    .mt tfoot td { font-weight: 800; border-top: 1px solid var(--border-strong); }
+    .mt tr.dim td { opacity: .45; }
+    .mt tr.soon td { background: rgba(251,191,36,0.08); } .mt tr.soon td .s { color: var(--warning); }
+    .mt tr.late td { background: var(--danger-soft); } .mt tr.late td .s { color: var(--danger); }
+    .mt-owner { font-weight: 700; color: var(--accent); margin: 12px 0 2px; }
+    .mt-owner:first-of-type { margin-top: 4px; }
   </style>
 </head>
 <body class="locked">
@@ -293,7 +305,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 4;
+    const APP_VERSION = 5;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -1416,20 +1428,55 @@
       const reps = Array.isArray(appData.pensionReports) ? appData.pensionReports : [];
       if (!reps.length) return "";
       const owners = [...new Set(reps.map(r => r.owner))];
-      const rows = owners.map(o => {
+      // v5: a short table per owner (product + balance, total per owner), from the owner's latest report
+      let grand = 0;
+      const groups = owners.map(o => {
         const list = reps.filter(r => r.owner === o);
         const cur = list[list.length - 1], prev = list[list.length - 2];
+        grand += Number(cur.totalBalance) || 0;
         const d = prev ? cur.totalBalance - prev.totalBalance : null;
         const ytd = cur.startOfYearBalance == null ? null : cur.totalBalance - cur.startOfYearBalance;
         const sub = [ytd === null ? "" : `מתחילת השנה ${ytd >= 0 ? "+" : "−"}${formatCurrency(Math.abs(ytd))}`,
                      d === null ? "" : `מהדוח הקודם ${d >= 0 ? "+" : "−"}${formatCurrency(Math.abs(d))}`].filter(Boolean).join(" · ");
-        return `<div class="row" style="flex-wrap:wrap"><span style="flex:1">${escapeHtml(o)}</span><span class="num">${formatCurrency(cur.totalBalance)}</span>${sub ? `<div class="small muted" style="flex-basis:100%">${sub}</div>` : ""}</div>`;
+        const prods = (cur.products || []).slice().sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0));
+        const prodRows = prods.map(p => `<tr${Number(p.balance) > 0 ? "" : ` class="dim"`}>
+            <td>${escapeHtml(p.type || "—")}<div class="s">${escapeHtml(p.company || "")}</div></td>
+            <td class="n"><span class="num">${fmt0(Number(p.balance) || 0)}</span></td></tr>`).join("");
+        return `<div class="mt-owner">${escapeHtml(o)}</div>
+          <table class="mt"><tbody>${prodRows}</tbody>
+            <tfoot><tr><td>סה"כ ${escapeHtml(o)}</td><td class="n"><span class="num">${fmt0(Number(cur.totalBalance) || 0)}</span></td></tr></tfoot>
+          </table>
+          ${sub ? `<div class="small muted" style="margin-top:4px">${sub}</div>` : ""}`;
       }).join("");
       const last = reps[reps.length - 1];
       return `<div class="card" style="margin-bottom:12px">
-        <h3>פנסיה וחיסכון</h3>
-        ${rows}
-        <div class="small muted" style="margin-top:8px">דוח מתאריך ${fmtDate(last.reportDate)} · קריאה בלבד</div>
+        <h3>פנסיה וחיסכון<span class="spacer"></span>${owners.length > 1 ? `<span class="num">${fmt0(grand)}</span>` : ""}</h3>
+        ${groups}
+        <div class="small muted" style="margin-top:10px">דוח מתאריך ${fmtDate(last.reportDate)} · קריאה בלבד</div>
+      </div>`;
+    }
+
+    // v5: tracking & renewals (insurance, subscriptions) — same list and order as the desktop page, read-only
+    function trackCardHtml() {
+      const today = new Date(getTodayLocalDateStr()).getTime();
+      const items = appData.transactions.filter(t => t.trackOn && t.trackEnd)
+        .map(tx => ({ tx, daysLeft: Math.ceil((new Date(tx.trackEnd).getTime() - today) / 86400000) }))
+        .sort((a, b) => (Boolean(a.tx.trackRenewed) - Boolean(b.tx.trackRenewed)) || (a.daysLeft - b.daysLeft));
+      if (!items.length) return "";
+      const rows = items.map(({ tx, daysLeft }) => {
+        const cls = tx.trackRenewed ? "dim" : daysLeft < 0 ? "late" : daysLeft <= 30 ? "soon" : "";
+        const when = tx.trackRenewed ? "טופל" : daysLeft < 0 ? "פג תוקף" : daysLeft <= 30 ? `עוד ${daysLeft} ימים` : "";
+        return `<tr class="${cls}">
+          <td>${escapeHtml(tx.subCategory || tx.category)}</td>
+          <td>${escapeHtml(tx.trackCompany || "—")}</td>
+          <td class="n"><span class="num">${fmt0(Number(tx.totalAmount) || 0)}</span></td>
+          <td class="n"><span class="num">${fmtDate(tx.trackEnd)}</span>${when ? `<div class="s">${when}</div>` : ""}</td>
+        </tr>`;
+      }).join("");
+      return `<div class="card" style="margin-bottom:12px">
+        <h3>מעקב וחידושים</h3>
+        <table class="mt"><thead><tr><th>הוצאה</th><th>חברה</th><th class="n">סכום כולל</th><th class="n">סוף תקופה</th></tr></thead>
+          <tbody>${rows}</tbody></table>
       </div>`;
     }
 
@@ -1477,6 +1524,7 @@
       return `<div>
         <div class="chips">${years.map(yy => `<button class="chip ${yy === y ? "on" : ""}" data-act="year-set" data-v="${yy}">${yy}</button>`).join("")}</div>
         ${pensionCardHtml()}
+        ${trackCardHtml()}
         <div class="card">
           <h3>${isCur ? `מתחילת השנה (${elapsed} חודשים)` : `שנת ${y}`}</h3>
           <div class="kpis">
