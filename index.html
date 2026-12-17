@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#06101f" />
-  <title>תזרים נייד • גרסה 5</title>
+  <title>תזרים נייד • גרסה 7</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -305,7 +305,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 5;
+    const APP_VERSION = 7;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -789,6 +789,8 @@
         const v = (PM.has(k) && PT.has(k)) ? pick(PB.get(k), PM.get(k), PT.get(k)) : (PT.get(k) || PM.get(k) || PB.get(k));
         if (v !== undefined) pensionReports.push(v);
       });
+      // keep reports oldest first by date, so an older report added later never becomes "the latest"
+      pensionReports.sort((a, b) => String(a.reportDate || "").localeCompare(String(b.reportDate || "")));
       const bd = base.dictionaries || {}, md = mine.dictionaries || {}, td = theirs.dictionaries || {};
       let paymentMethods = pick(bd.paymentMethods, md.paymentMethods, td.paymentMethods);
       if (S(md.paymentMethods) !== S(bd.paymentMethods) && S(td.paymentMethods) !== S(bd.paymentMethods)) {
@@ -1424,20 +1426,43 @@
 
     // ---------- YEAR ----------
     // v2 (phone): read-only pension summary, shown on the year tab. Data comes from pensionReports (desktop fills it).
+    // v48: change since the start of the year, per fund. Base = the fund's 1.1 balance (startOfYear).
+    // A fund with no 1.1 figure (joined the reports mid-year) is measured from its first balance that year, with that date.
+    function pensionAsOfLabel(s) { const [y, m] = String(s || "").split("-"); return y && m ? `${Number(m)}/${y}` : ""; }
+    function pensionYtdOf(rep, ownerReports) {
+      const y = Number(String(rep.reportDate || "").slice(0, 4)) || null;
+      const key = p => `${p.type}|${p.company}|${p.policyNo}`;
+      const earlier = (ownerReports || []).filter(r => r !== rep && Number(String(r.reportDate || "").slice(0, 4)) === y && String(r.reportDate) < String(rep.reportDate));
+      const rows = (rep.products || []).map(p => {
+        if (p.startOfYear !== null && p.startOfYear !== undefined) return { p, base: Number(p.startOfYear), from: `1.1.${y}`, late: false };
+        for (const r of earlier) {
+          const q = (r.products || []).find(x => key(x) === key(p));
+          if (q && q.balance !== null && q.balance !== undefined) return { p, base: Number(q.balance), from: pensionAsOfLabel(q.asOf) || r.reportDate, late: true };
+        }
+        return { p, base: null, from: null, late: true };
+      });
+      const known = rows.filter(r => r.base !== null);
+      const start = known.reduce((s, r) => s + r.base, 0);
+      const change = known.reduce((s, r) => s + (Number(r.p.balance) || 0) - r.base, 0);
+      const lateFroms = [...new Set(known.filter(r => r.late).map(r => r.from))];
+      const lateCount = known.filter(r => r.late).length;
+      const missing = rows.filter(r => r.base === null).length;
+      const note = [lateCount ? `${lateCount === 1 ? "קרן אחת" : lateCount + " קרנות"} מ-${lateFroms.join(", ")}` : "",
+                    missing ? `${missing === 1 ? "קרן אחת" : missing + " קרנות"} בלי נתון התחלה` : ""].filter(Boolean).join(", ");
+      return { rows, start, change, year: y, note };
+    }
     function pensionCardHtml() {
-      const reps = Array.isArray(appData.pensionReports) ? appData.pensionReports : [];
+      const reps = (Array.isArray(appData.pensionReports) ? appData.pensionReports : []).slice().sort((a, b) => String(a.reportDate || "").localeCompare(String(b.reportDate || "")));   // v6: oldest first by date
       if (!reps.length) return "";
       const owners = [...new Set(reps.map(r => r.owner))];
       // v5: a short table per owner (product + balance, total per owner), from the owner's latest report
       let grand = 0;
       const groups = owners.map(o => {
         const list = reps.filter(r => r.owner === o);
-        const cur = list[list.length - 1], prev = list[list.length - 2];
+        const cur = list[list.length - 1];
         grand += Number(cur.totalBalance) || 0;
-        const d = prev ? cur.totalBalance - prev.totalBalance : null;
-        const ytd = cur.startOfYearBalance == null ? null : cur.totalBalance - cur.startOfYearBalance;
-        const sub = [ytd === null ? "" : `מתחילת השנה ${ytd >= 0 ? "+" : "−"}${formatCurrency(Math.abs(ytd))}`,
-                     d === null ? "" : `מהדוח הקודם ${d >= 0 ? "+" : "−"}${formatCurrency(Math.abs(d))}`].filter(Boolean).join(" · ");
+        const yt = pensionYtdOf(cur, list);   // v7: since 1.1 (a fund with no 1.1 figure: from its own date)
+        const sub = `מתחילת השנה (1.1.${yt.year}) ${yt.change >= 0 ? "+" : "−"}${formatCurrency(Math.abs(yt.change))}${yt.note ? ` · מתוכן ${yt.note}` : ""}`;
         const prods = (cur.products || []).slice().sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0));
         const prodRows = prods.map(p => `<tr${Number(p.balance) > 0 ? "" : ` class="dim"`}>
             <td>${escapeHtml(p.type || "—")}<div class="s">${escapeHtml(p.company || "")}</div></td>
