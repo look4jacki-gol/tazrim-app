@@ -3,257 +3,305 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#06101f" />
-  <title>תזרים נייד • גרסה 7</title>
+  <meta name="theme-color" content="" />
+  <title>תזרים נייד • גרסה 8</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <style>
+    /* v8: "sun and moon" style. Every colour of the app is defined here, once for day and once for night. */
     :root {
-      --bg: #06101f; --surface: #0a162b; --card: #0c1a33; --subtle: #102240; --hover: #142b50;
-      --border: rgba(96, 165, 250, 0.2); --border-strong: rgba(45, 212, 191, 0.35);
-      --text: #f1f5f9; --muted: #cbd5e1; --light: #94a3b8;
-      --primary: #60a5fa; --accent: #2dd4bf;
-      --income: #34d399; --income-soft: rgba(52, 211, 153, 0.14);
-      --expense: #fdba74; --expense-soft: rgba(253, 186, 116, 0.14);
-      --capital: #a78bfa; --capital-soft: rgba(167, 139, 250, 0.15);
-      --warning: #fbbf24; --danger: #fda4af; --danger-soft: rgba(244, 63, 94, 0.16);
-      --r: 18px; --nav-h: 66px;
+      color-scheme: light;
+      --bg: #E9EDF5; --row: #F3F7FB; --well: #DFE6F0; --knob: #F3F7FB; --line: #CBD3E0; --field-line: #7A8397;
+      --text: #242A3B; --muted: #555C6F; --accent: #1D4ED8; --cta: #1D4ED8; --cta-text: #FFFFFF;
+      --income: #065F46; --expense: #8F3B0C; --capital: #5B3FB0; --bar-inc: #0B7A5A; --bar-exp: #C2611F;
+      --shade: #C5CCDA; --light: #FFFFFF; --total: #242A3B; --total-text: #FFFFFF;
+      --soon: #FBE7B5; --soon-text: #5C4300; --late: #F9D5CB; --late-text: #7A2010; --done: #CDEBDD; --done-text: #064E3B;
+      --danger: #A32A12; --warning: #A15C00; --sun: #B45309; --veil: rgba(36, 42, 59, 0.45);
+      --r: 26px; --nav-h: 74px;
+    }
+    :root[data-theme="night"] {
+      color-scheme: dark;
+      --bg: #21242F; --row: #292F3B; --well: #1A1D26; --knob: #343B49; --line: #3C4352; --field-line: #7F879A;
+      --text: #F1F5F9; --muted: #B0B5C0; --accent: #FB923C; --cta: #F97316; --cta-text: #1C1F29;
+      --income: #34D399; --expense: #FCE08A; --capital: #C3B1FF; --bar-inc: #34D399; --bar-exp: #FCE08A;
+      --shade: #11141A; --light: #2C303C; --total: #11141A; --total-text: #F1F5F9;
+      --soon: #4A3C14; --soon-text: #FDE9A8; --late: #5A2A20; --late-text: #FFD9CC; --done: #143F33; --done-text: #A7F3D0;
+      --danger: #FF9D7A; --warning: #FCD34D; --sun: #FDBD19; --veil: rgba(8, 9, 13, 0.66);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; background: var(--bg); color: var(--text); }
     body {
       font-family: system-ui, "Segoe UI", Roboto, "Noto Sans Hebrew", Arial, sans-serif;
-      font-size: 15px; line-height: 1.45; min-height: 100vh;
-      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
-      background:
-        radial-gradient(120% 60% at 100% 0%, rgba(45, 212, 191, 0.10), transparent 60%),
-        radial-gradient(90% 50% at 0% 10%, rgba(96, 165, 250, 0.10), transparent 60%),
-        var(--bg);
-      background-attachment: fixed;
+      font-size: 16px; line-height: 1.45; min-height: 100vh;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
       overscroll-behavior-y: contain;
     }
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
     input, select, textarea { font: inherit; color: var(--text); }
-    .num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr; display: inline-block; }
+    ::placeholder { color: var(--muted); opacity: 1; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: rtl; display: inline-block; white-space: nowrap; }
     .inc { color: var(--income); } .exp { color: var(--expense); } .cap { color: var(--capital); }
-    .muted { color: var(--light); } .small { font-size: 12.5px; }
+    .muted { color: var(--muted); } .small { font-size: 14px; }
+    .note { font-size: 14px; color: var(--muted); margin: 10px 2px 0; }
 
     /* top bar */
     .top {
-      position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px;
-      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-      background: rgba(6, 16, 31, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--bg); border-bottom: 1px solid var(--line);
     }
-    .brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-    .logo { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--accent), var(--primary)); color: #04111f; font-weight: 800; font-size: 17px; }
-    .t1 { font-weight: 700; font-size: 16px; }
-    .t2 { font-size: 12px; color: var(--light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sync-chip { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; border-radius: 99px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--muted); max-width: 46vw; white-space: nowrap; overflow: hidden; }
-    .sync-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--light); flex: none; }
-    .sync-chip.ok .dot { background: var(--income); box-shadow: 0 0 8px var(--income); }
-    .sync-chip.busy .dot { background: var(--primary); animation: pulse 1s infinite; }
+    .brand { flex: 1; min-width: 0; }
+    .t1 { font-weight: 700; font-size: 16px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t2 { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-chip { flex: none; display: flex; align-items: center; gap: 7px; min-height: 48px; max-width: 116px; padding: 4px 11px; border-radius: 24px;
+      font-size: 13px; line-height: 1.25; font-weight: 600; text-align: start; text-wrap: balance; border: 1px solid var(--line); background: var(--row); color: var(--text); }
+    .sync-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+    .sync-chip.ok .dot { background: var(--income); }
+    .sync-chip.busy .dot { background: var(--accent); animation: pulse 1s infinite; }
     .sync-chip.warn .dot { background: var(--warning); }
     .sync-chip.err .dot { background: var(--danger); }
-    .sync-chip.warn, .sync-chip.err { color: var(--text); border-color: rgba(251, 191, 36, 0.45); }
+    .sync-chip.warn { background: var(--soon); color: var(--soon-text); border-color: var(--warning); }
+    .sync-chip.err { background: var(--late); color: var(--late-text); border-color: var(--danger); }
     @keyframes pulse { 50% { opacity: 0.3; } }
-    .icon-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--border); background: var(--surface); }
-    .icon-btn svg { width: 20px; height: 20px; }
+    .icon-btn { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line);
+      box-shadow: 3px 3px 8px var(--shade), -3px -3px 8px var(--light); transition: transform .12s; }
+    .icon-btn:active { transform: scale(.97); box-shadow: inset 4px 4px 8px var(--shade), inset -4px -4px 8px var(--light); }
+    .icon-btn svg { width: 22px; height: 22px; }
+    .theme-btn { color: var(--sun); }
+    .theme-btn .sun, [data-theme="night"] .theme-btn .moon { display: none; }
+    [data-theme="night"] .theme-btn .sun { display: block; }
 
-    main { max-width: 560px; margin: 0 auto; padding: 14px 16px 0; }
-    .card { background: linear-gradient(180deg, var(--card), var(--surface)); border: 1px solid var(--border);
-      border-radius: var(--r); padding: 16px; margin-bottom: 14px; }
-    .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    main { max-width: 560px; margin: 0 auto; padding: 16px 16px 0; }
+    .card { background: var(--bg); border-radius: var(--r); padding: 16px 14px; margin-bottom: 20px;
+      box-shadow: 5px 5px 13px var(--shade), -5px -5px 13px var(--light); }
+    .card h3 { margin: 0 2px 12px; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .card h3 .spacer { flex: 1; }
-    .link { color: var(--primary); font-size: 13px; font-weight: 600; }
-    .banner { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px; display: flex; gap: 10px; align-items: center;
-      background: rgba(251, 191, 36, 0.10); border: 1px solid rgba(251, 191, 36, 0.38); }
-    .banner.info { background: rgba(96, 165, 250, 0.10); border-color: var(--border); }
+    .link { color: var(--accent); font-size: 15px; font-weight: 700; }
+    button.link { min-height: 48px; margin-block: -13px; padding-inline: 6px; border-radius: 12px; }
+    .banner { border-radius: 18px; padding: 12px 14px; margin-bottom: 18px; font-size: 15px; display: flex; gap: 10px; align-items: center;
+      background: var(--soon); color: var(--soon-text); border: 1px solid var(--warning); }
+    .banner.info { background: var(--row); color: var(--text); border-color: var(--line); }
     .banner .grow { flex: 1; }
 
-    /* hero gauge */
-    .hero { text-align: center; padding: 14px 12px 16px; position: relative; overflow: hidden; }
-    .hero .glow { position: absolute; inset: -40% -20% auto; height: 120%; background: radial-gradient(closest-side, rgba(45,212,191,0.16), transparent); pointer-events: none; }
-    .gauge { width: 100%; max-width: 330px; display: block; margin: 0 auto; }
-    .needle { transition: transform 1.3s cubic-bezier(.2,.9,.25,1.15); }
-    .hero-label { font-size: 13px; color: var(--light); margin-top: 2px; }
-    .hero-value { font-size: 34px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
-    .hero-sub { margin-top: 12px; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; padding: 6px 12px; border-radius: 99px; background: var(--subtle); border: 1px solid var(--border); }
+    /* balance */
+    .hero { padding: 18px; }
+    .hero-label { font-size: 16px; font-weight: 600; color: var(--muted); }
+    .hero-value { font-size: 42px; font-weight: 700; line-height: 1.2; }
+    .hero-next { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .hero-next b { font-size: 21px; font-weight: 700; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .box { min-width: 0; background: var(--row); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+    .box .ttl { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+    .box .ttl svg { width: 17px; height: 17px; flex: none; }
+    .box .big { font-size: 20px; font-weight: 700; }
+    .saved { margin: 14px 2px 16px; }
+    .saved-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
 
-    .twin { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    .twin .card { margin: 0; text-align: center; padding: 14px 10px; }
-    .ring { width: 108px; height: 108px; display: block; margin: 0 auto 4px; }
-    .ring-track { fill: none; stroke: var(--subtle); stroke-width: 10; }
-    .ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1); }
-    .ring-wrap { position: relative; }
-    .ring-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--light); }
-    .ring-center b { display: block; font-size: 15px; color: var(--text); }
-    .stat-title { font-size: 13px; color: var(--muted); font-weight: 600; }
-    .stat-big { font-size: 20px; font-weight: 800; }
-
-    .rows { display: flex; flex-direction: column; }
-    .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(96,165,250,0.10); }
-    .row:first-child { border-top: 0; }
-    .row .lbl { flex: 1; min-width: 0; }
-    .row .lbl .s { font-size: 12px; color: var(--light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .row .amt { font-weight: 700; white-space: nowrap; }
-    .row.tap:active { background: var(--hover); }
-    .bar { height: 6px; border-radius: 99px; background: var(--subtle); overflow: hidden; margin-top: 6px; }
-    .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--expense); transition: width 1s ease; }
-    .bar.inc > i { background: var(--income); }
-
-    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .kpi { background: var(--subtle); border-radius: 14px; padding: 10px 8px; text-align: center; }
-    .kpi .k { font-size: 11.5px; color: var(--light); }
-    .kpi .v { font-size: 15.5px; font-weight: 800; margin-top: 2px; }
+    /* raised, separate rows */
+    .rows { display: flex; flex-direction: column; gap: 7px; }
+    .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 10px 14px; border-radius: 14px; text-align: start;
+      background: var(--row); border: 1px solid var(--line); font-weight: 600; }
+    .row .lbl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .row .s { font-size: 14px; font-weight: 400; color: var(--muted); }
+    .row .amt { font-weight: 700; white-space: nowrap; text-align: end; }
+    .row.sum { background: var(--total); color: var(--total-text); border-color: transparent; }
+    .row.sum .s { color: inherit; }
+    .row.dim, .row.dim .amt { color: var(--muted); font-weight: 400; }
+    .row.tap:active, .tx:active, .cat-head:active { background: var(--well); }
+    .bar { height: 9px; border-radius: 99px; background: var(--well); box-shadow: inset 0 1px 3px var(--shade); overflow: hidden; margin-top: 7px; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--bar-exp); transition: width 1s ease; }
+    .bar.inc > i { background: var(--bar-inc); }
 
     /* month nav */
-    .monthnav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .monthnav .cur { flex: 1; text-align: center; font-size: 18px; font-weight: 700; }
-    .chev { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-size: 20px; }
-    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+    .monthnav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .monthnav .cur { flex: 1; text-align: center; font-size: 20px; font-weight: 700; }
+    .chev { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 22px; box-shadow: 3px 3px 8px var(--shade), -3px -3px 8px var(--light); }
+    .chev:active { box-shadow: inset 4px 4px 8px var(--shade), inset -4px -4px 8px var(--light); }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 5px 5px 14px; margin: 0 -5px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
-    .chip { flex: none; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 13.5px; color: var(--muted); white-space: nowrap; }
-    .chip.on { background: linear-gradient(135deg, rgba(45,212,191,0.25), rgba(96,165,250,0.25)); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
-    .chip.add { border-style: dashed; color: var(--primary); }
-    .wrap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { position: relative; flex: none; min-height: 40px; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--row); color: var(--text); font-size: 15px; white-space: nowrap; }
+    .chip::after { content: ""; position: absolute; inset: -5px 0; }   /* 48px touch area */
+    .chip.on { background: var(--cta); border-color: var(--cta); color: var(--cta-text); font-weight: 700; }
+    .chip.add { border-style: dashed; color: var(--accent); }
+    .wrap-chips { display: flex; flex-wrap: wrap; gap: 9px 8px; }
 
-    .cat { border-top: 1px solid rgba(96,165,250,0.10); }
-    .cat:first-child { border-top: 0; }
-    .cat-head { display: flex; align-items: center; gap: 10px; padding: 11px 0; width: 100%; text-align: right; }
-    .cat-head .lbl { flex: 1; min-width: 0; }
-    .cat-head .arrow { color: var(--light); transition: transform .2s; font-size: 12px; }
+    .cats { display: flex; flex-direction: column; gap: 7px; }
+    .cat-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 9px 14px; border-radius: 14px; text-align: start; background: var(--row); border: 1px solid var(--line); }
+    .cat-head .lbl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .cat-head .amt { font-weight: 700; white-space: nowrap; }
+    .cat-head .arrow { color: var(--muted); transition: transform .2s; font-size: 12px; }
     .cat.open > .cat-head .arrow { transform: rotate(-90deg); }
-    .cat-body { display: none; padding: 0 0 8px; }
+    .cat-body { display: none; padding: 8px 8px 10px; }
     .cat.open > .cat-body { display: block; }
-    .sub { margin: 0 0 6px; padding: 8px 12px; border-radius: 12px; background: var(--subtle); }
-    .sub-head { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; color: var(--muted); }
-    .tx { display: flex; gap: 10px; align-items: center; padding: 8px 0; width: 100%; text-align: right; border-top: 1px dashed rgba(148,163,184,0.15); }
-    .tx:first-of-type { border-top: 0; }
-    .tx .lbl { flex: 1; min-width: 0; font-size: 13.5px; }
-    .tx .lbl .s { font-size: 11.5px; color: var(--light); }
-    .badge { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: var(--hover); color: var(--muted); margin-inline-start: 4px; }
-    .badge.cap { background: var(--capital-soft); color: var(--capital); }
+    .sub + .sub { margin-top: 12px; }
+    .sub-head { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 700; padding: 2px 6px 6px; }
+    .tx { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 50px; padding: 8px 12px; border-radius: 12px; text-align: start; background: var(--row); border: 1px solid var(--line); }
+    .tx + .tx { margin-top: 6px; }
+    .tx .lbl { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    .tx .lbl .s { font-size: 14px; font-weight: 400; color: var(--muted); }
+    .tx .amt { font-weight: 700; white-space: nowrap; }
+    .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 0 8px; border-radius: 99px; background: var(--well); color: var(--text); margin-inline-start: 5px; }
+    .badge.cap { color: var(--capital); }
+    .tag { display: inline-block; font-size: 14px; font-weight: 600; padding: 1px 9px; border-radius: 99px; }
+    .tag.soon { background: var(--soon); color: var(--soon-text); }
+    .tag.late { background: var(--late); color: var(--late-text); }
+    .tag.done { background: var(--done); color: var(--done-text); }
+    .owner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; margin: 20px 2px 8px; font-size: 16px; font-weight: 700; }
+    .owner .small { font-weight: 400; }
 
-    /* charts */
-    .chart { width: 100%; display: block; }
-    .legend { display: flex; gap: 14px; justify-content: center; font-size: 12px; color: var(--light); margin-top: 6px; }
-    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 5px; vertical-align: -1px; }
+    /* monthly chart: two half-years, January on the left (same as the PC app) */
+    .half { direction: ltr; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 -7px 14px; }
+    .mon { min-width: 0; text-align: center; border-radius: 10px; }
+    .mon:active { background: var(--well); }
+    .cols { height: 132px; display: grid; grid-template-columns: 1fr 1fr; align-items: end; border-bottom: 1px solid var(--line); }
+    .col { font-size: 12px; line-height: 1.4; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .col i { display: block; width: 15px; margin: 0 auto; border-radius: 5px 5px 0 0; background: var(--bar-exp); }
+    .col.inc i { background: var(--bar-inc); }
+    .mon.future i { opacity: .4; }
+    .mon .mname { display: block; font-size: 14px; line-height: 26px; color: var(--muted); }
+    .mon.now .mname { color: var(--accent); font-weight: 700; }
+    .legend { display: flex; gap: 18px; justify-content: center; font-size: 14px; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-inline-end: 6px; vertical-align: -1px; }
 
     /* search */
-    .search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 0 12px; margin-bottom: 10px; }
-    .search-box input { flex: 1; background: none; border: 0; outline: none; padding: 12px 0; font-size: 15px; }
-    .field-label { font-size: 12.5px; color: var(--light); margin: 10px 0 6px; }
-    select.sel, input.inp, textarea.inp { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 15px; outline: none; }
-    select.sel:focus, input.inp:focus, textarea.inp:focus { border-color: var(--accent); }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .result-total { font-size: 30px; font-weight: 800; }
+    .search-box { display: flex; align-items: center; gap: 8px; background: var(--row); border: 1px solid var(--field-line); border-radius: 16px; padding: 0 14px; margin-bottom: 12px; color: var(--muted); }
+    .search-box svg { flex: none; }
+    .search-box input { flex: 1; min-width: 0; min-height: 48px; background: none; border: 0; outline: none; font-size: 16px; }
+    .search-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+    .field-label { font-size: 15px; font-weight: 600; margin: 16px 0 8px; }
+    select.sel, input.inp, textarea.inp { width: 100%; min-width: 0; min-height: 48px; background-color: var(--row); border: 1px solid var(--field-line); border-radius: 14px; padding: 10px 12px; font-size: 16px; }
+    select.sel option { background: var(--row); color: var(--text); }
+    select.sel:disabled { color: var(--muted); border-color: var(--line); opacity: 1; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .result-total { font-size: 32px; font-weight: 700; }
 
     /* bottom nav */
     nav.bottom {
       position: fixed; bottom: 0; inset-inline: 0; z-index: 40; height: calc(var(--nav-h) + env(safe-area-inset-bottom));
-      padding-bottom: env(safe-area-inset-bottom);
-      display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center;
-      background: rgba(8, 18, 36, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
+      padding: 0 8px env(safe-area-inset-bottom);
+      display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; background: var(--bg); border-top: 1px solid var(--line);
     }
-    nav.bottom button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; color: var(--light); height: 100%; justify-content: center; }
-    nav.bottom button svg { width: 23px; height: 23px; }
-    nav.bottom button.on { color: var(--accent); }
-    nav.bottom .fab { width: 60px; height: 60px; border-radius: 20px; margin: -26px auto 0; font-size: 32px; font-weight: 300; color: #04111f;
-      background: linear-gradient(135deg, var(--accent), var(--primary)); box-shadow: 0 10px 26px rgba(45, 212, 191, 0.35), 0 0 0 5px var(--bg); }
+    nav.bottom button { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 14px; color: var(--muted); border-radius: 18px; }
+    nav.bottom button svg { width: 24px; height: 24px; }
+    nav.bottom button.on { color: var(--accent); font-weight: 700; background: var(--well); box-shadow: inset 2px 2px 6px var(--shade), inset -2px -2px 6px var(--light); }
+    nav.bottom .fab { width: 60px; height: 60px; border-radius: 20px; margin: -26px auto 0; background: var(--cta); color: var(--cta-text);
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--cta) 35%, transparent); transition: transform .12s; }
+    nav.bottom .fab svg { width: 28px; height: 28px; }
+    nav.bottom .fab:active { transform: scale(.95); }
     nav.bottom .fab.hidden { visibility: hidden; }
 
     /* sheet */
-    .sheet-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.6); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .sheet-backdrop { position: fixed; inset: 0; background: var(--veil); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
     .sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain;
-      background: var(--surface); border-top: 1px solid var(--border-strong); border-radius: 22px 22px 0 0;
-      padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1);
+      background: var(--bg); border-top: 1px solid var(--line); border-radius: 28px 28px 0 0; visibility: hidden;
+      padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1), visibility 0s .25s;
       max-width: 560px; margin: 0 auto; }
-    .sheet.open { transform: translateY(0); }
-    .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--hover); margin: 4px auto 10px; }
-    .sheet h2 { margin: 4px 0 12px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
-    .sheet h2 .x { margin-inline-start: auto; width: 34px; height: 34px; border-radius: 10px; background: var(--subtle); font-size: 18px; }
-    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 4px; gap: 4px; }
-    .seg button { padding: 10px; border-radius: 10px; font-weight: 700; color: var(--light); }
-    .seg button.on.e { background: var(--expense-soft); color: var(--expense); }
-    .seg button.on.i { background: var(--income-soft); color: var(--income); }
-    .amount-input { width: 100%; text-align: center; font-size: 38px; font-weight: 800; background: none; border: 0; border-bottom: 2px solid var(--border); padding: 10px 0 6px; outline: none; direction: ltr; }
-    .amount-input:focus { border-color: var(--accent); }
-    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: 14px; font-weight: 700; font-size: 16px; }
-    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--primary)); color: #04111f; }
-    .btn.ghost { border: 1px solid var(--border); background: var(--subtle); }
-    .btn.danger { border: 1px solid rgba(244,63,94,0.4); background: var(--danger-soft); color: var(--danger); }
-    .btn + .btn { margin-top: 10px; }
-    .btn:disabled { opacity: .5; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--subtle); margin-top: 10px; }
-    .switch { position: relative; width: 46px; height: 26px; flex: none; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--hover); transition: .2s; }
-    .switch span::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--light); transition: .2s; }
-    .switch input:checked + span { background: rgba(45, 212, 191, 0.4); }
-    .switch input:checked + span::after { right: 23px; background: var(--accent); }
-    .stepper { display: flex; align-items: center; gap: 10px; }
-    .stepper button { width: 38px; height: 38px; border-radius: 12px; background: var(--subtle); border: 1px solid var(--border); font-size: 20px; }
-    .stepper .v { min-width: 34px; text-align: center; font-weight: 700; font-size: 17px; }
-    .hint { font-size: 12.5px; color: var(--warning); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
-    .detail-amt { font-size: 32px; font-weight: 800; text-align: center; margin: 6px 0 2px; }
-    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(96,165,250,0.10); font-size: 14px; }
-    .kv span:first-child { color: var(--light); }
-    .kv span:last-child { text-align: left; }
+    .sheet.open { transform: translateY(0); visibility: visible; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+    .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--field-line); margin: 4px auto 10px; }
+    .sheet h2 { margin: 4px 0 14px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .sheet h2 .x { flex: none; margin-inline-start: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--row); border: 1px solid var(--line); font-size: 18px; }
 
-    .toast { position: fixed; z-index: 80; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px); transform: translate(-50%, 20px);
-      background: #0f2a4a; border: 1px solid var(--border-strong); color: var(--text); padding: 10px 16px; border-radius: 14px; font-size: 14px;
-      opacity: 0; pointer-events: none; transition: .25s; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    /* sliding switch: sunken track, raised thumb */
+    .seg { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); padding: 4px; border-radius: 99px; background: var(--well);
+      box-shadow: inset 3px 3px 7px var(--shade), inset -3px -3px 7px var(--light); }
+    .seg::before { content: ""; position: absolute; top: 4px; bottom: 4px; inset-inline-start: 4px; width: calc((100% - 8px) / var(--n, 2)); border-radius: 99px;
+      background: var(--knob); border: 1px solid var(--line); box-shadow: 2px 2px 6px var(--shade);
+      transform: translateX(calc(var(--i, 0) * -100%)); transition: transform .5s cubic-bezier(.68,-.2,.32,1.2); }
+    .seg button { position: relative; min-height: 48px; padding: 4px 6px; border-radius: 99px; font-size: 15px; font-weight: 600; color: var(--muted); }
+    .seg button.on { color: var(--accent); font-weight: 700; }
+    .seg button.on.e { color: var(--expense); }
+    .seg button.on.i { color: var(--income); }
+
+    .amount-input { width: 100%; text-align: center; font-size: 38px; font-weight: 700; background: none; border: 0; border-bottom: 2px solid var(--field-line); padding: 12px 0 6px; border-radius: 0; outline: none; direction: ltr; }
+    .amount-input.inc { color: var(--income); } .amount-input.exp { color: var(--expense); }
+    .amount-input:focus { border-color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 12px 14px; border-radius: 16px; font-weight: 700; font-size: 16px; transition: transform .12s; }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--cta); color: var(--cta-text); box-shadow: 0 8px 18px color-mix(in srgb, var(--cta) 30%, transparent); }
+    .btn.ghost { border: 1px solid var(--field-line); background: var(--row); }
+    .btn.danger { border: 1px solid var(--danger); background: var(--late); color: var(--late-text); }
+    .btn + .btn { margin-top: 12px; }
+    .btn:disabled { opacity: .5; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 4px 14px; border-radius: 14px; background: var(--row); border: 1px solid var(--line); margin-top: 10px; }
+    .switch { position: relative; width: 56px; height: 48px; flex: none; cursor: pointer; }
+    .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .switch span { position: absolute; inset: 9px 0; border-radius: 99px; background: var(--well); border: 1px solid var(--field-line); transition: background-color .2s; pointer-events: none; }
+    .switch span::after { content: ""; position: absolute; top: 4px; inset-inline-start: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--field-line); transition: transform .2s, background-color .2s; }
+    .switch input:checked + span { background: var(--cta); border-color: var(--cta); }
+    .switch input:checked + span::after { transform: translateX(-26px); background: var(--cta-text); }
+    .switch input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .stepper { display: flex; align-items: center; gap: 8px; }
+    .stepper button { width: 48px; height: 48px; border-radius: 50%; background: var(--bg); border: 1px solid var(--field-line); font-size: 20px; }
+    .stepper .v { min-width: 34px; text-align: center; font-weight: 700; font-size: 18px; }
+    .hint { font-size: 14px; color: var(--soon-text); background: var(--soon); border-radius: 12px; padding: 9px 12px; margin-top: 10px; }
+    .detail-amt { font-size: 34px; font-weight: 700; text-align: center; margin: 6px 0 2px; }
+    .kv { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; padding: 9px 14px; margin-top: 6px; border-radius: 12px; background: var(--row); border: 1px solid var(--line); font-size: 15px; }
+    .kv > span:first-child { flex: none; color: var(--muted); }
+    .kv > span:last-child { min-width: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+
+    .toast { position: fixed; z-index: 80; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 26px); transform: translate(-50%, 20px); width: max-content;
+      background: var(--total); border: 1px solid var(--line); color: var(--total-text); padding: 11px 18px; border-radius: 16px; font-size: 15px;
+      opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 8px 20px var(--veil); }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    .empty { text-align: center; color: var(--light); padding: 26px 10px; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 10px; }
     .fade-in { animation: fadeIn .35s ease both; }
 
     /* v2: lock screen */
     #lock { position: fixed; inset: 0; z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center;
-      padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); text-align: center;
-      background: radial-gradient(90% 50% at 50% 0%, rgba(45, 212, 191, 0.14), transparent 70%), var(--bg); }
+      padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); text-align: center; background: var(--bg); }
     #lock.show { display: flex; }
+    #lock .theme-btn { position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 16px; }
     body.locked header.top, body.locked main, body.locked nav.bottom, body.locked .sheet, body.locked .sheet-backdrop { visibility: hidden; }
-    .lock-logo { width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #04111f;
-      background: linear-gradient(135deg, var(--accent), var(--primary)); box-shadow: 0 10px 30px rgba(45, 212, 191, 0.3); }
-    .lock-title { font-size: 20px; font-weight: 700; margin-top: 16px; }
-    .lock-sub { font-size: 13.5px; color: var(--light); min-height: 20px; margin-top: 6px; max-width: 300px; }
-    .lock-sub.err { color: var(--danger); }
-    .pin-dots { display: flex; gap: 18px; margin: 24px 0 28px; direction: ltr; }
-    .pin-dots i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--light); transition: .15s; }
+    .lock-logo { width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; font-weight: 700; color: var(--cta-text); background: var(--cta);
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--cta) 30%, transparent); }
+    .lock-title { font-size: 21px; font-weight: 700; margin-top: 16px; }
+    .lock-sub { font-size: 15px; color: var(--muted); min-height: 22px; margin-top: 6px; max-width: 300px; }
+    .lock-sub.err { color: var(--danger); font-weight: 600; }
+    .pin-dots { display: flex; gap: 18px; margin: 22px 0 26px; direction: ltr; }
+    .pin-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--field-line); transition: .15s; }
     .pin-dots i.on { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
     .pin-dots.shake { animation: shake .4s; }
     @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
     .keypad { display: grid; grid-template-columns: repeat(3, 74px); gap: 14px 22px; direction: ltr; }
-    .keypad button { width: 74px; height: 74px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); font-size: 28px; font-weight: 600; }
-    .keypad button:active { background: var(--hover); transform: scale(.96); }
-    .keypad button.ghost { background: none; border: 0; font-size: 24px; color: var(--muted); }
+    .keypad button { width: 74px; height: 74px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); font-size: 28px; font-weight: 600; box-shadow: 4px 4px 10px var(--shade), -4px -4px 10px var(--light); }
+    .keypad button:active { transform: scale(.96); box-shadow: inset 4px 4px 8px var(--shade), inset -4px -4px 8px var(--light); }
+    .keypad button.ghost { background: none; border: 0; box-shadow: none; font-size: 24px; color: var(--muted); display: grid; place-items: center; }
     .keypad button.ghost svg { width: 34px; height: 34px; }
     .keypad span { width: 74px; height: 74px; }
-    .lock-link { margin-top: 22px; color: var(--light); font-size: 13.5px; text-decoration: underline; }
+    .lock-link { margin-top: 14px; min-height: 48px; padding: 0 14px; color: var(--text); font-size: 15px; text-decoration: underline; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    /* v5: compact tables (pension per owner, tracking & renewals) */
-    .mt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    .mt th { font-size: 11.5px; font-weight: 600; color: var(--light); text-align: right; padding: 0 4px 6px; }
-    .mt td { padding: 8px 4px; border-top: 1px solid rgba(96,165,250,0.10); vertical-align: top; }
-    .mt .n { text-align: left; white-space: nowrap; }
-    .mt td .s { font-size: 11.5px; color: var(--light); }
-    .mt tfoot td { font-weight: 800; border-top: 1px solid var(--border-strong); }
-    .mt tr.dim td { opacity: .45; }
-    .mt tr.soon td { background: rgba(251,191,36,0.08); } .mt tr.soon td .s { color: var(--warning); }
-    .mt tr.late td { background: var(--danger-soft); } .mt tr.late td .s { color: var(--danger); }
-    .mt-owner { font-weight: 700; color: var(--accent); margin: 12px 0 2px; }
-    .mt-owner:first-of-type { margin-top: 4px; }
+
+    /* day/night change: the whole screen cross-fades; without View Transitions only the colours fade */
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+    .theming, .theming * { transition: background-color .45s, border-color .45s, box-shadow .45s, color .15s .15s !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+        transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
   </style>
+  <script>
+    // v8: day / night is chosen before the first paint, so there is no flash. "auto" follows the phone's own setting.
+    window.pfmTheme = (() => {
+      const mq = matchMedia("(prefers-color-scheme: dark)"), root = document.documentElement;
+      const choice = () => { let c = null; try { c = localStorage.getItem("pfm_m_theme"); } catch (e) {} return c === "day" || c === "night" ? c : "auto"; };
+      const apply = (c = choice()) => {
+        root.dataset.theme = c === "auto" ? (mq.matches ? "night" : "day") : c;
+        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg").trim();
+      };
+      apply();
+      return { mq, choice, apply };
+    })();
+  </script>
 </head>
 <body class="locked">
   <!-- v2: entry-code lock screen. Covers everything until the code (or fingerprint) is given. -->
   <div id="lock" class="show" role="dialog" aria-modal="true" aria-label="נעילה">
+    <button class="icon-btn theme-btn" data-act="theme-toggle" aria-label="החלפה בין יום ללילה">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
     <div class="lock-logo">₪</div>
     <div class="lock-title" id="lockTitle">תזרים אישי</div>
     <div class="lock-sub" id="lockSub"></div>
@@ -263,13 +311,14 @@
   </div>
   <header class="top">
     <div class="brand">
-      <div class="logo">₪</div>
-      <div style="min-width:0">
-        <div class="t1">תזרים אישי</div>
-        <div class="t2" id="todayLabel"></div>
-      </div>
+      <div class="t1">תזרים אישי</div>
+      <div class="t2" id="todayLabel"></div>
     </div>
     <button class="sync-chip" id="syncChip" data-act="sync-chip"><span class="dot"></span><span id="syncText">טוען…</span></button>
+    <button class="icon-btn theme-btn" data-act="theme-toggle" aria-label="החלפה בין יום ללילה">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
     <button class="icon-btn" data-act="settings" aria-label="הגדרות">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -277,14 +326,14 @@
 
   <main id="view"></main>
 
-  <nav class="bottom">
+  <nav class="bottom" aria-label="ניווט">
     <button data-act="tab" data-v="home" class="on">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg>
       <span>בית</span></button>
     <button data-act="tab" data-v="month">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
       <span>חודש</span></button>
-    <button class="fab" data-act="add" id="fabBtn" aria-label="הוספת תנועה">+</button>
+    <button class="fab" data-act="add" id="fabBtn" aria-label="הוספת תנועה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button data-act="tab" data-v="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
       <span>שליפה</span></button>
@@ -295,7 +344,7 @@
 
   <div class="sheet-backdrop" id="sheetBackdrop" data-act="close-sheet"></div>
   <section class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></section>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
   <input type="file" id="fileInput" accept=".json,application/json" hidden />
 
   <script>
@@ -305,7 +354,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 7;
+    const APP_VERSION = 8;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -324,11 +373,12 @@
       pinWait: "pfm_m_pinwait",   // {fails, until} — slows down guessing
       bio: "pfm_m_bio",           // fingerprint credential id (if turned on)
       lockAfter: "pfm_m_lockafter",
-      hiddenAt: "pfm_m_hiddenat"
+      hiddenAt: "pfm_m_hiddenat",
+      theme: "pfm_m_theme"        // auto / day / night (also read in <head>, before the first paint)
     };
 
     // ===ENGINE-START===
-    // Copied automatically from Personal_Finance_Manager34.html by tools/mobile/sync_engine.js — do not edit here.
+    // Copied automatically from Personal_Finance_Manager54.html by tools/mobile/sync_engine.js — do not edit here.
 
     const HEBREW_MONTHS = [
       "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
@@ -458,11 +508,11 @@
       const yStr = String(year);
       ensureYearExists(year);
       const settings = appData.yearlySettings[yStr];
-
+    
       if (settings.openingManual) {
         return { value: Number(settings.openingBalance) || 0, isAutoCarried: false, sourceYear: null };
       }
-
+    
       const prevYear = year - 1;
       if (yearHasData(prevYear)) {
         return {
@@ -471,7 +521,7 @@
           sourceYear: prevYear
         };
       }
-
+    
       return { value: Number(settings.openingBalance) || 0, isAutoCarried: false, sourceYear: null };
     }
 
@@ -482,15 +532,15 @@
       const diff = targetTotalMonths - startTotalMonths;
       const count = Math.max(1, Number(tx.installmentsCount) || 1);
       const monthlyAmount = (Number(tx.totalAmount) || 0) / count;
-
+    
       const isActiveInMonth = diff >= 0 && diff < count;
       const currentInstallment = isActiveInMonth ? diff + 1 : 0;
-
+    
       const paidCount = Math.min(count, Math.max(0, diff + 1));
       const paidAmount = paidCount * monthlyAmount;
       const remainingAmount = Math.max(0, (Number(tx.totalAmount) || 0) - paidAmount);
       const endYm = addMonthsToYm(tx.startMonth, count - 1);
-
+    
       return {
         isActiveInMonth,
         monthlyAmount,
@@ -508,7 +558,7 @@
       const expenseItems = [];
       const incomeItems = [];
       const capitalItems = [];
-
+    
       appData.transactions.forEach(tx => {
         if (tx.type === "expense") {
           const stats = getTransactionInstallmentStats(tx, year, monthIndex0);
@@ -526,17 +576,17 @@
           }
         }
       });
-
+    
       const itemizedExpenseTotal = expenseItems.reduce((s, item) => s + item.monthlyAmount, 0);
       const incomeTotal = incomeItems.reduce((s, item) => s + item.monthlyAmount, 0);
       const capitalIncome = capitalItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
       const capitalExpense = capitalItems.filter(r => r.tx.type === "expense").reduce((s, r) => s + r.monthlyAmount, 0);
       const capitalNet = capitalIncome - capitalExpense;
-
+    
       const rawBankOutflow = appData.monthlyBankOutflows[ym];
       const hasBankOutflow = rawBankOutflow !== undefined && rawBankOutflow !== null && rawBankOutflow !== "";
       const bankOutflow = hasBankOutflow ? Number(rawBankOutflow) : 0;
-
+    
       // v31: the bank outflow includes capital payments too, so reconciliation subtracts ALL itemized
       // expenses (current + capital) — same rule as version 28. Avoids counting a capital payment twice.
       const itemizedAllTotal = itemizedExpenseTotal + capitalExpense;
@@ -550,10 +600,10 @@
           varianceNegative = Math.abs(diff);
         }
       }
-
+    
       const expenseTotal = itemizedExpenseTotal + generalExpense;
       const netFlow = incomeTotal - expenseTotal;
-
+    
       return {
         ym,
         year,
@@ -600,7 +650,7 @@
       const futureItems = [];
       let balance = opening;
       let futureNet = 0;
-
+    
       for (let m = 0; m < 12; m++) {
         const md = getYearMonthData(year, m);
         const lastDayStr = getChargeDate({ transactionDate: "0000-00-31" }, year, m);
@@ -629,7 +679,7 @@
           }
         }
       }
-
+    
       futureItems.sort((a, b) => a.date.localeCompare(b.date));
       const r2 = n => Math.round(n * 100) / 100;
       const futureExpense = futureItems.filter(i => i.sign < 0).reduce((s, i) => s + i.amount, 0);
@@ -718,6 +768,119 @@
       };
       syncAllDictionariesFromTransactions();
     }
+
+    function fxMethodKind(method) {
+      const s = String(method || "");
+      return s.includes("ישראכרט") ? "ISR" : (s.includes("ויזה") || s.includes("מקס") || /visa/i.test(s)) ? "MAX" : s.includes("קבע") ? "SO" : "OTHER";
+    }
+
+    function fxMonthRows(y, m) {
+      const md = getYearMonthData(y, m);
+      const row = (r, sign, capital) => ({
+        tx: r.tx, stats: r.stats, sign, capital, amount: r.monthlyAmount, date: getChargeDate(r.tx, y, m), expected: false,
+        single: !capital && !(r.stats && r.stats.totalInstallments > 1),
+        key: [sign, r.tx.category, r.tx.subCategory, fxMethodKind(r.tx.paymentMethod)].join("|")
+      });
+      return [
+        ...md.incomeItems.map(r => row(r, 1, false)),
+        ...md.expenseItems.map(r => row(r, -1, false)),
+        ...md.capitalItems.map(r => row(r, r.tx.type === "income" ? 1 : -1, true))
+      ];
+    }
+
+    function fxExpectedRows(y, m, registered, nextRegistered, hist) {
+      const past = [1, 2, 3, 4, 5, 6].map(k => hist(k).filter(r => r.single));
+      const keys = new Set([].concat(...past.map(rows => rows.map(r => r.key))));
+      const near = (a, b, p) => Math.abs(a - b) <= p * Math.max(Math.abs(a), Math.abs(b)) + 0.005;
+      const out = [];
+      keys.forEach(key => {
+        if (key.split("|")[2] === "אוכל") return;   // groceries are one line per card but never a fixed amount
+        const per = past.map(rows => rows.filter(r => r.key === key));
+        const one = k => per[k].length === 1 ? per[k][0] : null;
+        const sample = [].concat(...per)[0];
+        const kind = key.split("|").pop();
+        let last = null;
+        if (sample.sign > 0) {
+          // income: only a stable salary / allowance (two of the last four months nearly equal); a changing one is left out
+          if (sample.tx.category !== "משכורות ופנסיה" || !per[0].length) return;
+          const four = [0, 1, 2, 3].map(one).filter(Boolean);
+          last = four.find((r, i) => four.some((o, j) => j > i && near(r.amount, o.amount, 0.05))) || null;
+        } else if (kind === "SO") {
+          if (one(0) && one(1) && one(2)) last = one(0);
+        } else if (kind !== "OTHER") {
+          const a = one(0), b = one(1), c = one(2), bill = sample.tx.category === "דיור וחשבונות";
+          if (a && b && c && near(a.amount, b.amount, 0.15) && near(b.amount, c.amount, 0.15)) last = a;       // same charge every month
+          else if (a && b && near(a.amount, b.amount, 0)) last = a;                                             // identical in the last two
+          else if (a && sample.tx.category === "תקשורת ומנויים" && per.filter(x => x.length).length >= 4) last = a;  // subscription that skipped a month
+          else if (!per[0].length && !per[2].length && one(1) && one(3) && (bill || near(one(1).amount, one(3).amount, 0.3))) last = one(1); // every two months
+          else if (bill && !per[0].length && !per[1].length && one(2) && !per[3].length && one(4)) last = one(2); // two-month bill that is one month late (the card charge day moved)
+        }
+        if (!last) return;
+        const same = r => r.key === key || (r.sign === last.sign && r.tx.category === last.tx.category && r.tx.subCategory === last.tx.subCategory && near(r.amount, last.amount, 0.15));
+        if (registered.some(same) || nextRegistered.some(same)) return;
+        out.push({ ...last, stats: null, expected: true, date: getChargeDate(last.tx, y, m) });
+      });
+      return out;
+    }
+
+    function getNextMonthForecast() {
+      const todayStr = getTodayLocalDateStr();
+      const [cy, cm1] = todayStr.split("-").map(Number);
+      const at = k => { const d = new Date(cy, cm1 - 1 + k, 1); return { y: d.getFullYear(), m: d.getMonth() }; };
+      const cache = {};
+      const reg = k => cache[k] || (cache[k] = fxMonthRows(at(k).y, at(k).m));
+      const n = at(1);
+      // this month: what should still come. With a bank total typed in, the month is already complete.
+      const bankKey = `${cy}-${String(cm1).padStart(2, "0")}`;
+      const closed = Number(appData.monthlyBankOutflows[bankKey]) > 0;
+      const curAll = fxExpectedRows(cy, cm1 - 1, reg(0), reg(1), k => reg(-k)).filter(r => !(closed && r.sign < 0));
+      const nextExpected = fxExpectedRows(n.y, n.m, reg(1), [], k => k === 1 ? [...reg(0), ...curAll] : reg(1 - k));
+      // more than 10 days late: it did not leave the bank this month, so it is expected next month (once)
+      const lateLimit = new Date(cy, cm1 - 1, Number(todayStr.slice(8, 10)) - 10);
+      const isLate = r => new Date(r.date + "T00:00:00") < lateLimit;
+      const curExpected = curAll.filter(r => !isLate(r));
+      curAll.filter(isLate).forEach(r => {
+        if (![...reg(1), ...nextExpected].some(x => x.key === r.key)) nextExpected.push({ ...r, date: `${n.y}-${String(n.m + 1).padStart(2, "0")}-02` });
+      });
+      const byDate = (a, b) => a.date.localeCompare(b.date) || b.amount - a.amount;
+      const curRows = [...reg(0).filter(r => r.date > todayStr), ...curExpected].sort(byDate);
+      const nextRows = [...reg(1), ...nextExpected].sort(byDate);
+      const r2 = v => Math.round(v * 100) / 100;
+      const sum = (rows, f) => r2(rows.filter(f).reduce((s, r) => s + r.amount, 0));
+      const all = [...curRows, ...nextRows];
+      const start = getBalanceAsOfToday(cy).balance;
+      const knownOut = sum(all, r => r.sign < 0 && !r.expected), expectedOut = sum(all, r => r.sign < 0 && r.expected);
+      const knownIn = sum(all, r => r.sign > 0 && !r.expected), expectedIn = sum(all, r => r.sign > 0 && r.expected);
+      return {
+        todayStr, year: n.y, month: n.m, start, curRows, nextRows, knownOut, expectedOut, knownIn, expectedIn,
+        afterExpenses: r2(start - knownOut - expectedOut), end: r2(start - knownOut - expectedOut + knownIn + expectedIn)
+      };
+    }
+
+    function p3IsCreditCard(method) { // same names payIco draws as a card
+      const s = String(method || "");
+      return s.includes("ישראכרט") || s.includes("ויזה") || s.includes("מקס") || /visa/i.test(s);
+    }
+
+    function getNextMonthCardItems(year, monthIndex0) {
+      const y = monthIndex0 === 11 ? year + 1 : year, m = (monthIndex0 + 1) % 12;
+      const todayStr = getTodayLocalDateStr();
+      const md = getYearMonthData(y, m);
+      return [...md.expenseItems, ...md.capitalItems.filter(r => r.tx.type === "expense")]
+        .filter(r => p3IsCreditCard(r.tx.paymentMethod))
+        .map(r => ({ tx: r.tx, stats: r.stats, amount: r.monthlyAmount, date: getChargeDate(r.tx, y, m) }))
+        .filter(i => i.date > todayStr)
+        .concat(p3ExpectedCardItems(y, m))
+        .sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function p3ExpectedCardItems(y, m) {
+      const [ty, tm] = getTodayLocalDateStr().split("-").map(Number); // tm (1-12) = index of the next month
+      if (y !== (tm === 12 ? ty + 1 : ty) || m !== tm % 12) return [];
+      return getNextMonthForecast().nextRows
+        .filter(r => r.expected && r.sign < 0 && ["ISR", "MAX"].includes(fxMethodKind(r.tx.paymentMethod)))
+        .map(r => ({ tx: r.tx, stats: null, amount: r.amount, date: r.date, expected: true }));
+    }
     // ===ENGINE-END===
 
     // ==================== STATE ====================
@@ -737,7 +900,7 @@
     const ui = {
       tab: "home",
       mYear: REAL_CURRENT_YEAR, mIdx: REAL_CURRENT_MONTH_INDEX,
-      yYear: REAL_CURRENT_YEAR,
+      yYear: REAL_CURRENT_YEAR, yPart: "chart",
       open: new Set(),
       q: { text: "", type: "expense", cat: "", sub: "", period: "ytd", from: "", to: "", withCapital: false }
     };
@@ -815,11 +978,14 @@
     // ==================== SMALL HELPERS ====================
     const $ = id => document.getElementById(id);
     const r2 = n => Math.round(n * 100) / 100;
+    // v8: a sign stays on the left of the digits inside Hebrew text, and the shekel sign never drops to the next line
+    function bidi(s) { return String(s).replace(/^([-+])/, "\u200e$1").replace(" ₪", "\u00a0₪"); }
     function fmt0(n) {
       const v = Math.round(Number(n) || 0);
-      return (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("he-IL") + " ₪";
+      return bidi((v < 0 ? "-" : "") + Math.abs(v).toLocaleString("he-IL") + " ₪");
     }
-    const money = (n, cls = "") => `<span class="num ${cls}">${formatCurrency(n)}</span>`;
+    const money = (n, cls = "") => `<span class="num ${cls}">${bidi(formatCurrency(n))}</span>`;
+    const signed = (n, cls = "") => `<span class="num ${cls}">${bidi(formatSignedCurrency(n))}</span>`;
     const money0 = (n, cls = "") => `<span class="num ${cls}">${fmt0(n)}</span>`;
     const esc = s => escapeHtml(s);
     function loadJSON(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
@@ -874,6 +1040,16 @@
     function saveLocal() {
       const ok = saveJSON(K.local, JSON.stringify(appData));
       if (!ok) toast("⚠️ אין מקום לשמור בטלפון");
+    }
+    // v8: after a sync, the phone's copy is stored BEFORE the merge base. If there is no room for the copy, the base
+    // stays as it was. (A base newer than the copy would make the next merge read the missing rows as deletions.)
+    function saveSynced(baseText) {
+      const data = JSON.stringify(appData);
+      let ok = saveJSON(K.local, data);
+      if (!ok) { localStorage.removeItem(K.prev); ok = saveJSON(K.local, data); }
+      if (!ok) { toast("⚠️ אין מקום לשמור בטלפון"); return false; }
+      saveJSON(K.base, baseText);
+      return true;
     }
     function isDirty() { return localStorage.getItem(K.dirty) === "1"; }
     function setDirty(v) { try { localStorage.setItem(K.dirty, v ? "1" : "0"); } catch (e) {} }
@@ -1003,7 +1179,6 @@
           // keep any change made on the phone while we were syncing
           const changedMeanwhile = JSON.stringify(appData) !== startLocal;
           const mineNow = changedMeanwhile ? JSON.parse(JSON.stringify(appData)) : null;
-          saveJSON(K.base, resultText);
           mergeLoadedData(JSON.parse(resultText));
           if (changedMeanwhile) {
             mergeLoadedData(mergeThree(JSON.parse(startLocal), mineNow, JSON.parse(resultText)));
@@ -1011,7 +1186,7 @@
           } else {
             setDirty(false);
           }
-          saveLocal();
+          saveSynced(resultText);
           localStorage.setItem(K.lastSync, String(Date.now()));
           setSync(meta.canEdit ? "ok" : "view");
           render();
@@ -1052,25 +1227,73 @@
     }
 
     // ==================== RENDER ====================
-    function render() {
-      document.querySelectorAll("nav.bottom [data-act=tab]").forEach(b => b.classList.toggle("on", b.dataset.v === ui.tab));
+    // enter = true only when the user moves to a screen: a sync in the background redraws without any motion
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    function render(enter = false) {
+      document.querySelectorAll("nav.bottom [data-act=tab]").forEach(b => {
+        const on = b.dataset.v === ui.tab;
+        b.classList.toggle("on", on);
+        if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
       const v = $("view");
       if (ui.tab === "home") v.innerHTML = viewHome();
       else if (ui.tab === "month") v.innerHTML = viewMonth();
       else if (ui.tab === "search") v.innerHTML = viewSearch();
       else if (ui.tab === "year") v.innerHTML = viewYear();
-      v.firstElementChild && v.firstElementChild.classList.add("fade-in");
+      if (enter && v.firstElementChild) v.firstElementChild.classList.add("fade-in");
       if (ui.tab === "home") renderBanner();
-      animate();
+      animate(enter);
+      if (enter) countUp();
       updateSyncChip();
     }
-    function animate() {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        document.querySelectorAll("[data-dash]").forEach(el => { el.style.strokeDashoffset = el.dataset.dash; });
-        document.querySelectorAll("[data-rot]").forEach(el => { el.style.transform = `rotate(${el.dataset.rot}deg)`; });
-        document.querySelectorAll("[data-w]").forEach(el => { el.style.width = el.dataset.w + "%"; });
-      }));
+    function animate(enter) {
+      const fill = () => document.querySelectorAll("[data-w]").forEach(el => { el.style.width = el.dataset.w + "%"; });
+      if (enter && !calm.matches) requestAnimationFrame(() => requestAnimationFrame(fill)); else fill();
     }
+    // the big balance runs up for half a second and always ends with exactly the text the screen wrote
+    function countUp() {
+      const box = document.querySelector("[data-count]"), el = box && box.querySelector(".num");
+      if (!el || calm.matches) return;
+      const to = Number(box.dataset.count) || 0, final = el.textContent, t0 = performance.now(), ms = 450;
+      const step = now => {
+        const p = Math.min(1, Math.max(0, (now - t0) / ms));
+        el.textContent = p < 1 ? fmt0(to * (0.8 + 0.2 * (1 - Math.pow(1 - p, 3)))) : final;
+        if (p < 1 && el.isConnected) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    // ==================== v8: DAY / NIGHT ====================
+    function updateThemeUi() {
+      const night = document.documentElement.dataset.theme === "night", c = pfmTheme.choice();
+      document.querySelectorAll(".theme-btn").forEach(b => b.setAttribute("aria-label", night ? "מעבר לתצוגת יום" : "מעבר לתצוגת לילה"));
+      const seg = $("themeSeg"); if (!seg) return;
+      seg.querySelectorAll("button").forEach((b, i) => {
+        const on = b.dataset.v === c;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+        if (on) seg.style.setProperty("--i", i);
+      });
+    }
+    function fadeTheme(change) {
+      const root = document.documentElement;
+      if (calm.matches) change();
+      else if (document.startViewTransition) document.startViewTransition(change);
+      else { root.classList.add("theming"); change(); clearTimeout(fadeTheme._t); fadeTheme._t = setTimeout(() => root.classList.remove("theming"), 480); }
+    }
+    function setTheme(choice) {
+      try { localStorage.setItem(K.theme, choice); } catch (e) {}
+      fadeTheme(() => { pfmTheme.apply(choice); updateThemeUi(); });
+    }
+    pfmTheme.mq.addEventListener("change", () => { if (pfmTheme.choice() === "auto") fadeTheme(() => { pfmTheme.apply(); updateThemeUi(); }); });
+    function themeSettingsHtml() {
+      const c = pfmTheme.choice(), opts = [["auto", "אוטומטי"], ["day", "יום"], ["night", "לילה"]];
+      return `<div class="card">
+        <h3>תצוגה</h3>
+        <div class="seg" id="themeSeg" role="group" aria-label="תצוגת יום או לילה" style="--n:3;--i:${opts.findIndex(o => o[0] === c)}">${opts.map(([v, l]) => `<button class="${v === c ? "on" : ""}" data-act="theme-set" data-v="${v}" aria-pressed="${v === c}">${l}</button>`).join("")}</div>
+        <div class="note">אוטומטי: לפי ההגדרה של הטלפון.</div>
+      </div>`;
+    }
+
     function renderBanner() {
       const el = $("homeBanner"); if (!el) return;
       const last = Number(localStorage.getItem(K.lastSync)) || 0;
@@ -1088,60 +1311,61 @@
       el.innerHTML = html;
     }
 
-    // ---------- gauges ----------
-    function gaugeSvg(ratio) {
-      const max = 1.5, cx = 160, cy = 160, R = 128;
-      const v = Math.max(0, Math.min(max, ratio));
-      const ang = x => Math.PI * (1 - x / max);
-      const pt = (x, r) => [cx + r * Math.cos(ang(x)), cy - r * Math.sin(ang(x))];
-      const arc = (a, b, r) => { const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
-      let ticks = "";
-      for (let i = 0; i <= 15; i++) {
-        const x = i / 10, [a1, b1] = pt(x, R - 22), [a2, b2] = pt(x, R - (i % 5 === 0 ? 34 : 28));
-        ticks += `<line x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}" stroke="rgba(148,163,184,${i % 5 === 0 ? .7 : .35})" stroke-width="${i % 5 === 0 ? 2 : 1.2}" stroke-linecap="round"/>`;
-      }
-      const lab = (x, t) => { const [a, b] = pt(x, R - 48); return `<text x="${a.toFixed(1)}" y="${(b + 4).toFixed(1)}" fill="#94a3b8" font-size="11" text-anchor="middle">${t}</text>`; };
-      const rot = (v / max) * 180;
-      return `<svg class="gauge" viewBox="0 0 320 178" aria-hidden="true">
-        <defs>
-          <linearGradient id="gProg" x1="0" x2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset=".6" stop-color="#60a5fa"/><stop offset="1" stop-color="#fdba74"/></linearGradient>
-          <filter id="gGlow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <path d="${arc(0, max, R)}" stroke="#102240" stroke-width="18" fill="none" stroke-linecap="round"/>
-        <path d="${arc(0, 0.9, R)}" stroke="rgba(52,211,153,.30)" stroke-width="18" fill="none"/>
-        <path d="${arc(0.9, 1.0, R)}" stroke="rgba(251,191,36,.38)" stroke-width="18" fill="none"/>
-        <path d="${arc(1.0, max, R)}" stroke="rgba(253,186,116,.30)" stroke-width="18" fill="none"/>
-        <path d="${arc(0, max, R)}" stroke="url(#gProg)" stroke-width="6" fill="none" stroke-linecap="round" filter="url(#gGlow)"
-          pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" data-dash="${(100 - (v / max) * 100).toFixed(2)}" class="ring-fill"/>
-        ${ticks}${lab(0, "0%")}${lab(0.5, "50%")}${lab(1, "100%")}${lab(1.5, "150%")}
-        <g class="needle" style="transform-origin:${cx}px ${cy}px; transform: rotate(0deg)" data-rot="${rot.toFixed(1)}">
-          <line x1="${cx}" y1="${cy}" x2="${cx - R + 40}" y2="${cy}" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/>
-        </g>
-        <circle cx="${cx}" cy="${cy}" r="8" fill="#0c1a33" stroke="#f1f5f9" stroke-width="2.5"/>
-        <text x="${cx}" y="${cy - 40}" text-anchor="middle" font-size="26" font-weight="800" fill="#f1f5f9">${Math.round(ratio * 100)}%</text>
-        <text x="${cx}" y="${cy - 22}" text-anchor="middle" font-size="11" fill="#94a3b8">הוצאות מתוך הכנסות</text>
-      </svg>`;
+    // ---------- HOME ----------
+    const ICO_IN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6.5 11.5L12 17l5.5-5.5M5 21h14"/></svg>`;
+    const ICO_OUT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V4M6.5 9.5L12 4l5.5 5.5M5 21h14"/></svg>`;
+    // one raised row: label (with an optional second line) and an amount
+    const line = (label, value, note = "", cls = "") => `<div class="row ${cls}"><div class="lbl">${label}${note ? `<div class="s">${note}</div>` : ""}</div><div class="amt">${value}</div></div>`;
+
+    // v8: from today's balance to the end of next month. Rows are shown to the agora, so they add up exactly to f.end.
+    function forecastCardHtml(f) {
+      const out = [...f.curRows, ...f.nextRows].filter(r => r.sign < 0);
+      const cards = r2(out.filter(r => p3IsCreditCard(r.tx.paymentMethod)).reduce((s, r) => s + r.amount, 0));
+      const cardsNow = r2(f.curRows.filter(r => r.sign < 0 && p3IsCreditCard(r.tx.paymentMethod)).reduce((s, r) => s + r.amount, 0));
+      const other = r2(f.knownOut + f.expectedOut - cards);
+      const expected = [f.expectedIn > 0 ? `${money(f.expectedIn)} מההכנסות` : "", f.expectedOut > 0 ? `${money(f.expectedOut)} מההוצאות` : ""].filter(Boolean);
+      return `<div class="card">
+          <h3>איך מגיעים לצפי</h3>
+          <div class="rows">
+            ${line("יתרה היום", money(f.start))}
+            ${line("הכנסות", signed(r2(f.knownIn + f.expectedIn), "inc"))}
+            ${line("הוצאות אשראי", signed(-cards, "exp"), cardsNow > 0 ? `מתוכן עוד החודש ${money(cardsNow)}` : "")}
+            ${line("הוצאות אחרות", signed(-other, "exp"))}
+            ${line(`צפי לסוף ${HEBREW_MONTHS[f.month]}`, money(f.end), "", "sum")}
+          </div>
+          <div class="note">ממחר ועד סוף ${HEBREW_MONTHS[f.month]}. ${expected.length ? `חלק מהסכומים צפויים לפי החודשים הקודמים ועוד לא נרשמו: ${expected.join(" ו-")}.` : "כל הסכומים כבר רשומים."}</div>
+        </div>`;
     }
-    function ringSvg(frac, color) {
-      const r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
-      return `<svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="${r}" class="ring-track"/>
-        <circle cx="60" cy="60" r="${r}" class="ring-fill" stroke="${color}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}"
-          data-dash="${(c * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/>
-      </svg>`;
+    // v8: card charges that leave the bank next month, one row per card
+    function nextCardsHtml() {
+      const items = getNextMonthCardItems(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX);
+      if (!items.length) return "";
+      const by = new Map();
+      items.forEach(i => {
+        const k = i.tx.paymentMethod;
+        if (!by.has(k)) by.set(k, { name: k, total: 0, expected: 0, n: 0 });
+        const g = by.get(k); g.total += i.amount; g.n++; if (i.expected) g.expected += i.amount;
+      });
+      const groups = [...by.values()].sort((a, b) => b.total - a.total);
+      return `<div class="card">
+          <h3>אשראי לחודש הבא (${HEBREW_MONTHS[(REAL_CURRENT_MONTH_INDEX + 1) % 12]})</h3>
+          <div class="rows">
+            ${groups.map(g => line(esc(g.name), money(r2(g.total), "exp"), `${g.n === 1 ? "חיוב אחד" : `${g.n} חיובים`}${g.expected > 0 ? `, מתוכם צפוי ועוד לא נרשם ${money(r2(g.expected))}` : ""}`)).join("")}
+            ${line(`סה"כ אשראי`, money(r2(items.reduce((s, i) => s + i.amount, 0))), "", "sum")}
+          </div>
+        </div>`;
     }
 
-    // ---------- HOME ----------
     function viewHome() {
       const y = REAL_CURRENT_YEAR;
       if (!appData.transactions.length) return `<div><div id="homeBanner"></div><div class="empty">אין עדיין נתונים להצגה</div></div>`;
       const bal = getBalanceAsOfToday(y);
       const t = getToDateTotals(y);
-      const ratio = t.inc > 0 ? t.exp / t.inc : (t.exp > 0 ? 1.5 : 0);
+      const f = getNextMonthForecast();
       const pct = t.inc > 0 ? Math.round((t.exp / t.inc) * 100) : 0;
-      const maxIE = Math.max(t.inc, t.exp, 1);
       const elapsed = getElapsedMonthsCount(y);
       const saved = t.inc - t.exp;
+      const savedPct = t.inc > 0 ? Math.round((saved / t.inc) * 100) : 0;
       const md = getYearMonthData(y, REAL_CURRENT_MONTH_INDEX);
 
       // average monthly expense of the months that already ended this year
@@ -1155,81 +1379,74 @@
       if (md.generalExpense > 0) cats.push({ name: GENERAL_LABEL, total: md.generalExpense, general: true });
       cats.sort((a, b) => b.total - a.total);
       const topMax = cats.length ? cats[0].total : 1;
+      const rest = cats.slice(5);
 
       const capNet = t.capIn - t.capOut;
-      let moodTxt, moodCls;
-      if (!t.inc) { moodTxt = "אין עדיין הכנסות השנה"; moodCls = "muted"; }
-      else if (ratio < 0.9) { moodTxt = `הוצאת ${pct}% מההכנסות — מצוין`; moodCls = "inc"; }
-      else if (ratio <= 1) { moodTxt = `הוצאת ${pct}% מההכנסות — על הגבול`; moodCls = ""; }
-      else { moodTxt = `הוצאת ${pct}% מההכנסות — יותר ממה שנכנס`; moodCls = "exp"; }
+      const mood = !t.inc ? "אין עדיין הכנסות השנה" : `הוצאת ${pct}% מההכנסות${pct > 100 ? ", יותר ממה שנכנס" : ""}`;
+
+      // v4: same as the month screen — totals include capital items, capital part on its own line
+      const ci = md.capitalItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
+      const ce = md.capitalExpense, inA = md.incomeTotal + ci, exA = md.expenseTotal + ce, nA = inA - exA;
+      const capNote = v => v > 0 ? `מתוכן הוני ${money0(v)}` : "";
 
       return `<div>
         <div id="homeBanner"></div>
         <div class="card hero">
-          <div class="glow"></div>
-          ${gaugeSvg(ratio)}
-          <div class="hero-label">יתרה בבנק נכון להיום</div>
-          <div class="hero-value">${money0(bal.balance, bal.balance < 0 ? "exp" : "")}</div>
-          <div class="hero-sub"><span class="${moodCls}">●</span> ${esc(moodTxt)}</div>
-        </div>
-
-        <div class="twin">
-          <div class="card">
-            <div class="ring-wrap">${ringSvg(t.inc > 0 ? Math.max(0, saved / t.inc) : 0, "var(--income)")}<div class="ring-center"><div>נחסך<b class="num">${t.inc > 0 ? Math.round((saved / t.inc) * 100) : 0}%</b></div></div></div>
-            <div class="stat-title">הכנסות עד היום</div>
-            <div class="stat-big inc">${money0(t.inc)}</div>
-            <div class="small muted">ממוצע לחודש ${fmt0(t.inc / elapsed)}</div>
-          </div>
-          <div class="card">
-            <div class="ring-wrap">${ringSvg(t.inc > 0 ? t.exp / t.inc : 1, "var(--expense)")}<div class="ring-center"><div>מההכנסות<b class="num">${pct}%</b></div></div></div>
-            <div class="stat-title">הוצאות עד היום</div>
-            <div class="stat-big exp">${money0(t.exp)}</div>
-            <div class="small muted">ממוצע לחודש ${fmt0(t.exp / elapsed)}</div>
-          </div>
+          <div class="hero-label">יתרה בבנק היום</div>
+          <div class="hero-value" data-count="${bal.balance}">${money0(bal.balance, bal.balance < 0 ? "exp" : "")}</div>
+          <div class="hero-next"><span>צפי לסוף ${HEBREW_MONTHS[f.month]}</span><b>${money0(f.end, f.end < 0 ? "exp" : "")}</b></div>
         </div>
 
         <div class="card">
-          <div class="kpis">
-            <div class="kpi"><div class="k">נשאר מהפעילות השוטפת</div><div class="v ${saved >= 0 ? "inc" : "exp"}">${money0(saved)}</div></div>
-            <div class="kpi"><div class="k">יתרת פתיחה ${y}</div><div class="v">${money0(getOpeningBalanceInfo(y).value)}</div></div>
-            <div class="kpi"><div class="k">תנועות הוניות נטו</div><div class="v cap">${money0(capNet)}</div></div>
+          <h3>מתחילת השנה עד היום</h3>
+          <div class="pair">
+            <div class="box"><div class="ttl">${ICO_IN}הכנסות</div><div class="big">${money0(t.inc, "inc")}</div><div class="small muted">ממוצע לחודש ${money0(t.inc / elapsed)}</div></div>
+            <div class="box"><div class="ttl">${ICO_OUT}הוצאות</div><div class="big">${money0(t.exp, "exp")}</div><div class="small muted">ממוצע לחודש ${money0(t.exp / elapsed)}</div></div>
+          </div>
+          <div class="saved">
+            <div class="saved-head"><span>נחסך <span class="num">${bidi(savedPct + "%")}</span></span>${money0(saved, saved >= 0 ? "inc" : "exp")}</div>
+            <div class="bar inc"><i style="width:0" data-w="${Math.max(0, Math.min(100, savedPct))}"></i></div>
+            <div class="note" style="margin-inline:0">${mood}. נחסך = מה שנשאר מהפעילות השוטפת.</div>
+          </div>
+          <div class="rows">
+            ${line(`יתרת פתיחה ${y}`, money0(getOpeningBalanceInfo(y).value))}
+            ${line("תנועות הוניות נטו", money0(capNet, "cap"))}
           </div>
         </div>
 
+        ${forecastCardHtml(f)}
+        ${nextCardsHtml()}
+
         <div class="card">
-          <h3>${HEBREW_MONTHS[REAL_CURRENT_MONTH_INDEX]} — החודש <span class="spacer"></span><button class="link" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}">לפירוט ›</button></h3>
-          <div class="kpis">
-            ${(() => {
-              // v4: same as the month screen — totals include capital items, capital part on its own line
-              const ci = md.capitalItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
-              const ce = md.capitalExpense, inA = md.incomeTotal + ci, exA = md.expenseTotal + ce, nA = inA - exA;
-              const note = v => v > 0 ? `<div class="small cap">מתוכן הוני ${money0(v)}</div>` : "";
-              return `<div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(inA)}</div>${note(ci)}</div>
-            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(exA)}</div>${note(ce)}</div>
-            <div class="kpi"><div class="k">מאזן</div><div class="v ${nA >= 0 ? "inc" : "exp"}">${money0(nA)}</div>${(ci || ce) ? `<div class="small muted">שוטף ${money0(md.netFlow)}</div>` : ""}</div>`;
-            })()}
+          <h3>החודש, ${HEBREW_MONTHS[REAL_CURRENT_MONTH_INDEX]} <span class="spacer"></span><button class="link" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}">לפירוט ›</button></h3>
+          <div class="rows">
+            ${line("הכנסות", money0(inA, "inc"), capNote(ci))}
+            ${line("הוצאות", money0(exA, "exp"), capNote(ce))}
+            ${line("מאזן", money0(nA, nA >= 0 ? "inc" : "exp"), (ci || ce) ? `שוטף ${money0(md.netFlow)}` : "")}
           </div>
-          ${avgExp > 0 ? `<div style="margin-top:12px" class="small muted">הוצאות החודש לעומת הממוצע החודשי (${fmt0(avgExp)}): <b class="${vsAvg > 100 ? "exp" : "inc"}">${vsAvg}%</b></div>
+          ${avgExp > 0 ? `<div class="note">הוצאות החודש לעומת הממוצע החודשי (${money0(avgExp)}): <b class="${vsAvg > 100 ? "exp" : "inc"}">${vsAvg}%</b></div>
           <div class="bar"><i style="width:0" data-w="${Math.min(100, vsAvg)}"></i></div>` : ""}
-          ${!md.hasBankOutflow ? `<div class="small muted" style="margin-top:10px">עוד לא הוזנו יציאות העו״ש לחודש הזה, ולכן ההוצאה הכללית עוד לא מחושבת.</div>` : ""}
+          ${!md.hasBankOutflow ? `<div class="note">עוד לא הוזנו יציאות העו״ש לחודש הזה, ולכן ההוצאה הכללית עוד לא מחושבת.</div>` : ""}
         </div>
 
         ${cats.length ? `<div class="card">
           <h3>לאן הלך הכסף החודש</h3>
           <div class="rows">${cats.slice(0, 5).map(c => `
-            <div class="row tap" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}" data-cat="${esc(c.name)}">
+            <button class="row tap" data-act="goto-month" data-y="${y}" data-m="${REAL_CURRENT_MONTH_INDEX}" data-cat="${esc(c.name)}">
               <div class="lbl">${esc(c.name)}<div class="bar"><i style="width:0" data-w="${((c.total / topMax) * 100).toFixed(1)}"></i></div></div>
-              <div class="amt exp">${money0(c.total)}</div>
-            </div>`).join("")}
+              <div class="amt">${money0(c.total, "exp")}</div>
+            </button>`).join("")}
+            ${rest.length ? line(rest.length === 1 ? esc(rest[0].name) : `עוד ${rest.length} קטגוריות`, money0(rest.reduce((s, c) => s + c.total, 0), "exp")) : ""}
+            ${line(`סה"כ הוצאות שוטפות`, money0(md.expenseTotal), "", "sum")}
           </div>
         </div>` : ""}
 
         ${bal.isPastYear ? "" : `<div class="card">
-          <h3>מה צפוי עד סוף השנה <span class="spacer"></span>${bal.futureItems.length ? `<button class="link" data-act="future">${bal.futureItems.length} תנועות ›</button>` : ""}</h3>
-          <div class="kpis">
-            <div class="kpi"><div class="k">הכנסות צפויות</div><div class="v inc">${money0(bal.futureIncome)}</div></div>
-            <div class="kpi"><div class="k">הוצאות צפויות</div><div class="v exp">${money0(bal.futureExpense)}</div></div>
-            <div class="kpi"><div class="k">יתרה בסוף השנה</div><div class="v">${money0(bal.yearEndBalance)}</div></div>
+          <h3>מה צפוי עד סוף השנה <span class="spacer"></span>${bal.futureItems.length ? `<button class="link" data-act="future">${bal.futureItems.length === 1 ? "תנועה אחת" : `${bal.futureItems.length} תנועות`} ›</button>` : ""}</h3>
+          <div class="rows">
+            ${line("הכנסות צפויות", money0(bal.futureIncome, "inc"))}
+            ${line("הוצאות צפויות", money0(bal.futureExpense, "exp"))}
+            ${line("יתרה בסוף השנה", money0(bal.yearEndBalance), "", "sum")}
           </div>
         </div>`}
       </div>`;
@@ -1251,7 +1468,7 @@
     function txLine(r, y, m) {
       const tx = r.tx;
       const st = r.stats && r.stats.totalInstallments > 1 ? `<span class="badge">${r.stats.currentInstallment}/${r.stats.totalInstallments}</span>` : "";
-      const rec = tx.recurringGroupId ? `<span class="badge">🔁</span>` : "";
+      const rec = tx.recurringGroupId ? `<span class="badge">חוזר</span>` : "";
       const cap = tx.isCapital ? `<span class="badge cap">הוני</span>` : "";
       const title = tx.note || tx.subCategory || tx.category;
       return `<button class="tx" data-act="tx" data-id="${esc(tx.id)}" data-y="${y}" data-m="${m}">
@@ -1262,12 +1479,12 @@
     function catBlock(g, key, y, m, cls) {
       const open = ui.open.has(key);
       return `<div class="cat ${open ? "open" : ""}">
-        <button class="cat-head" data-act="toggle" data-k="${esc(key)}">
+        <button class="cat-head" data-act="toggle" data-k="${esc(key)}" aria-expanded="${open}">
           <span class="arrow">◀</span>
           <div class="lbl"><b>${esc(g.name)}</b><div class="small muted">${g.subs.reduce((s, x) => s + x.items.length, 0)} תנועות</div></div>
           <div class="amt ${cls}">${money(g.total)}</div>
         </button>
-        <div class="cat-body">${g.subs.map(s => `<div class="sub"><div class="sub-head"><span>${esc(s.name)}</span><span class="num">${formatCurrency(s.total)}</span></div>
+        <div class="cat-body">${g.subs.map(s => `<div class="sub"><div class="sub-head"><span>${esc(s.name)}</span>${money(s.total)}</div>
           ${s.items.sort((a, b) => (b.tx.transactionDate || "").localeCompare(a.tx.transactionDate || "")).map(r => txLine(r, y, m)).join("")}</div>`).join("")}
         </div>
       </div>`;
@@ -1282,44 +1499,44 @@
       const capInc = capItems.filter(r => r.tx.type === "income").reduce((s, r) => s + r.monthlyAmount, 0);
       const capExp = md.capitalExpense;
       const incAll = md.incomeTotal + capInc, expAll = md.expenseTotal + capExp, netAll = incAll - expAll;
-      const capNote = v => v > 0 ? `<div class="small cap">מתוכן הוני ${money0(v)}</div>` : "";
+      const capNote = v => v > 0 ? `מתוכן הוני ${money0(v)}` : "";
       const months = [];
       for (let i = 0; i < 12; i++) months.push(i);
       return `<div>
         <div class="monthnav">
-          <button class="chev" data-act="month-step" data-v="-1" aria-label="חודש קודם">›</button>
+          <button class="chev" data-act="month-step" data-v="-1" aria-label="חודש קודם"><bdi dir="ltr">›</bdi></button>
           <div class="cur">${monthName(y, m)}</div>
-          <button class="chev" data-act="month-step" data-v="1" aria-label="חודש הבא">‹</button>
+          <button class="chev" data-act="month-step" data-v="1" aria-label="חודש הבא"><bdi dir="ltr">‹</bdi></button>
         </div>
         <div class="chips" id="monthChips">${months.map(i => `<button class="chip ${i === m ? "on" : ""}" data-act="month-set" data-m="${i}">${HEBREW_MONTHS[i]}</button>`).join("")}</div>
 
         <div class="card">
-          <div class="kpis">
-            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(incAll)}</div>${capNote(capInc)}</div>
-            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(expAll)}</div>${capNote(capExp)}</div>
-            <div class="kpi"><div class="k">מאזן</div><div class="v ${netAll >= 0 ? "inc" : "exp"}">${money0(netAll)}</div>${(capInc || capExp) ? `<div class="small muted">שוטף ${money0(md.netFlow)}</div>` : ""}</div>
+          <div class="rows">
+            ${line("הכנסות", money0(incAll, "inc"), capNote(capInc))}
+            ${line("הוצאות", money0(expAll, "exp"), capNote(capExp))}
+            ${line("מאזן", money0(netAll, netAll >= 0 ? "inc" : "exp"), (capInc || capExp) ? `שוטף ${money0(md.netFlow)}` : "")}
+            <button class="row tap" data-act="outflow">
+              <div class="lbl">יציאות מהעו״ש (מדף הבנק)<div class="s">${md.hasBankOutflow ? `מתוכן הוצאה כללית ${money(md.generalExpense)}` : "עוד לא הוזן"}</div></div>
+              <div class="amt">${md.hasBankOutflow ? money(md.bankOutflow) : ""}${canEdit() ? `<div class="link">${md.hasBankOutflow ? "עריכה" : "הזנה"}</div>` : ""}</div>
+            </button>
           </div>
-          <div class="row tap" data-act="outflow" style="margin-top:8px">
-            <div class="lbl">יציאות מהעו״ש (מדף הבנק)<div class="s">${md.hasBankOutflow ? `מתוכן הוצאה כללית ${formatCurrency(md.generalExpense)}` : "עוד לא הוזן"}</div></div>
-            <div class="amt">${md.hasBankOutflow ? money(md.bankOutflow) : ""} ${canEdit() ? `<span class="link">✎</span>` : ""}</div>
-          </div>
-          ${md.varianceNegative > 0 ? `<div class="hint">ההוצאות המפורטות גבוהות מיציאות העו״ש ב-${formatCurrency(md.varianceNegative)}</div>` : ""}
+          ${md.varianceNegative > 0 ? `<div class="hint">ההוצאות המפורטות גבוהות מיציאות העו״ש ב-${money(md.varianceNegative)}</div>` : ""}
         </div>
 
         <div class="card">
-          <h3>הוצאות <span class="spacer"></span><span class="num exp">${formatCurrency(md.expenseTotal)}</span></h3>
-          ${exp.length || md.generalExpense > 0 ? `<div>${exp.map(g => catBlock(g, `e|${g.name}`, y, m, "exp")).join("")}
+          <h3>הוצאות <span class="spacer"></span>${money(md.expenseTotal, "exp")}</h3>
+          ${exp.length || md.generalExpense > 0 ? `<div class="cats">${exp.map(g => catBlock(g, `e|${g.name}`, y, m, "exp")).join("")}
             ${md.generalExpense > 0 ? `<div class="cat"><div class="cat-head"><span class="arrow" style="visibility:hidden">◀</span><div class="lbl"><b>${GENERAL_LABEL}</b><div class="small muted">יציאות עו״ש שלא פורטו</div></div><div class="amt exp">${money(md.generalExpense)}</div></div></div>` : ""}
           </div>` : `<div class="empty">אין הוצאות בחודש הזה</div>`}
         </div>
 
         <div class="card">
-          <h3>הכנסות <span class="spacer"></span><span class="num inc">${formatCurrency(md.incomeTotal)}</span></h3>
-          ${inc.length ? inc.map(g => catBlock(g, `i|${g.name}`, y, m, "inc")).join("") : `<div class="empty">אין הכנסות בחודש הזה</div>`}
+          <h3>הכנסות <span class="spacer"></span>${money(md.incomeTotal, "inc")}</h3>
+          ${inc.length ? `<div class="cats">${inc.map(g => catBlock(g, `i|${g.name}`, y, m, "inc")).join("")}</div>` : `<div class="empty">אין הכנסות בחודש הזה</div>`}
         </div>
 
         ${capItems.length ? `<div class="card">
-          <h3>תנועות הוניות <span class="spacer"></span><span class="num cap">${formatSignedCurrency(md.capitalNet)}</span></h3>
+          <h3>תנועות הוניות <span class="spacer"></span>${signed(md.capitalNet, "cap")}</h3>
           <div class="sub">${capItems.map(r => txLine(r, y, m)).join("")}</div>
         </div>` : ""}
       </div>`;
@@ -1386,40 +1603,39 @@
       const desc = [q.cat, q.sub, q.text && `"${q.text}"`].filter(Boolean).join(" · ") || (q.type === "income" ? "כל ההכנסות" : "כל ההוצאות");
       return `<div>
         <div class="search-box">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
-          <input id="qText" type="search" placeholder="חיפוש: בית עסק, הערה, קטגוריה…" value="${esc(q.text)}" data-q="text" autocomplete="off" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="qText" type="search" aria-label="חיפוש" placeholder="חיפוש: בית עסק, הערה, קטגוריה…" value="${esc(q.text)}" data-q="text" autocomplete="off" />
         </div>
-        <div class="seg" style="margin-bottom:10px">
+        <div class="seg" role="group" aria-label="סוג תנועה" style="--i:${q.type === "income" ? 1 : 0};margin-bottom:14px">
           <button class="e ${q.type === "expense" ? "on" : ""}" data-act="q-set" data-k="type" data-v="expense">הוצאות</button>
           <button class="i ${q.type === "income" ? "on" : ""}" data-act="q-set" data-k="type" data-v="income">הכנסות</button>
         </div>
-        <div class="wrap-chips" style="margin-bottom:10px">${PERIODS.map(([k, l]) => `<button class="chip ${q.period === k ? "on" : ""}" data-act="q-set" data-k="period" data-v="${k}">${l}</button>`).join("")}</div>
-        ${q.period === "custom" ? `<div class="two" style="margin-bottom:10px"><div><div class="field-label">מחודש</div><input class="inp" type="month" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></div>
-          <div><div class="field-label">עד חודש</div><input class="inp" type="month" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></div></div>` : ""}
+        <div class="wrap-chips" style="margin-bottom:14px">${PERIODS.map(([k, l]) => `<button class="chip ${q.period === k ? "on" : ""}" data-act="q-set" data-k="period" data-v="${k}">${l}</button>`).join("")}</div>
+        ${q.period === "custom" ? `<div class="two" style="margin-bottom:10px"><div><div class="field-label">מחודש</div><input class="inp" type="month" aria-label="מחודש" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></div>
+          <div><div class="field-label">עד חודש</div><input class="inp" type="month" aria-label="עד חודש" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></div></div>` : ""}
         <div class="two">
-          <select class="sel" data-q="cat"><option value="">כל הקטגוריות</option>${cats.map(c => `<option ${c === q.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-          <select class="sel" data-q="sub" ${q.cat ? "" : "disabled"}><option value="">כל תתי-הקטגוריות</option>${subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(s => `<option ${s === q.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+          <select class="sel" data-q="cat" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>${cats.map(c => `<option ${c === q.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+          <select class="sel" data-q="sub" aria-label="תת-קטגוריה" ${q.cat ? "" : "disabled"}><option value="">כל תתי-הקטגוריות</option>${subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(s => `<option ${s === q.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
         </div>
-        <div class="toggle-row"><span class="small">כולל תנועות הוניות</span><label class="switch"><input type="checkbox" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></label></div>
+        <div class="toggle-row"><span>כולל תנועות הוניות</span><label class="switch"><input type="checkbox" aria-label="כולל תנועות הוניות" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></label></div>
 
         <div class="card" style="margin-top:14px">
           <div class="small muted">${esc(desc)}</div>
           <div class="result-total ${cls}">${money(res.total)}</div>
-          <div class="kpis" style="margin-top:8px">
-            <div class="kpi"><div class="k">תנועות</div><div class="v">${res.rows.length}</div></div>
-            <div class="kpi"><div class="k">ממוצע לחודש</div><div class="v">${money0(res.total / res.months)}</div></div>
-            <div class="kpi"><div class="k">חודשים</div><div class="v">${res.months}</div></div>
+          <div class="rows" style="margin-top:10px">
+            ${line("מספר תנועות", res.rows.length)}
+            ${line("ממוצע לחודש", money0(res.total / res.months), res.months === 1 ? "חודש אחד" : `${res.months} חודשים`)}
           </div>
-          ${res.generalTotal > 0 ? `<div class="small muted" style="margin-top:8px">כולל ${GENERAL_LABEL}: ${formatCurrency(res.generalTotal)}</div>` : ""}
-          ${res.months > 1 ? `<div style="margin-top:12px">${res.perMonth.slice().reverse().map(p => `
-            <div class="row tap" data-act="goto-month" data-y="${p.y}" data-m="${p.m}" style="padding:6px 0">
-              <div class="lbl small">${HEBREW_MONTHS[p.m]} ${p.y}<div class="bar ${cls === "inc" ? "inc" : ""}"><i style="width:0" data-w="${((p.total / maxM) * 100).toFixed(1)}"></i></div></div>
-              <div class="amt small">${money0(p.total)}</div></div>`).join("")}</div>` : ""}
+          ${res.generalTotal > 0 ? `<div class="small muted" style="margin-top:8px">כולל ${GENERAL_LABEL}: ${money(res.generalTotal)}</div>` : ""}
+          ${res.months > 1 ? `<div class="rows" style="margin-top:14px">${res.perMonth.slice().reverse().map(p => `
+            <button class="row tap" data-act="goto-month" data-y="${p.y}" data-m="${p.m}">
+              <div class="lbl">${HEBREW_MONTHS[p.m]} ${p.y}<div class="bar ${cls === "inc" ? "inc" : ""}"><i style="width:0" data-w="${((p.total / maxM) * 100).toFixed(1)}"></i></div></div>
+              <div class="amt">${money0(p.total)}</div></button>`).join("")}</div>` : ""}
         </div>
 
         <div class="card">
           <h3>התנועות <span class="spacer"></span><span class="small muted">${shown.length > 150 ? "150 האחרונות" : ""}</span></h3>
-          ${shown.length ? `<div class="sub" style="background:none;padding:0">${shown.slice(0, 150).map(x => txLine(x.r, x.y, x.m)).join("")}</div>` : `<div class="empty">לא נמצאו תנועות</div>`}
+          ${shown.length ? `<div class="sub">${shown.slice(0, 150).map(x => txLine(x.r, x.y, x.m)).join("")}</div>` : `<div class="empty">לא נמצאו תנועות</div>`}
         </div>
       </div>`;
     }
@@ -1453,31 +1669,27 @@
     }
     function pensionCardHtml() {
       const reps = (Array.isArray(appData.pensionReports) ? appData.pensionReports : []).slice().sort((a, b) => String(a.reportDate || "").localeCompare(String(b.reportDate || "")));   // v6: oldest first by date
-      if (!reps.length) return "";
+      if (!reps.length) return `<div class="card"><h3>פנסיה וחיסכון</h3><div class="empty">אין עדיין דוח פנסיה. הדוחות נוספים בתוכנת המחשב.</div></div>`;
       const owners = [...new Set(reps.map(r => r.owner))];
-      // v5: a short table per owner (product + balance, total per owner), from the owner's latest report
+      // v5: a short list per owner (product + balance, total per owner), from the owner's latest report
       let grand = 0;
       const groups = owners.map(o => {
         const list = reps.filter(r => r.owner === o);
         const cur = list[list.length - 1];
         grand += Number(cur.totalBalance) || 0;
         const yt = pensionYtdOf(cur, list);   // v7: since 1.1 (a fund with no 1.1 figure: from its own date)
-        const sub = `מתחילת השנה (1.1.${yt.year}) ${yt.change >= 0 ? "+" : "−"}${formatCurrency(Math.abs(yt.change))}${yt.note ? ` · מתוכן ${yt.note}` : ""}`;
         const prods = (cur.products || []).slice().sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0));
-        const prodRows = prods.map(p => `<tr${Number(p.balance) > 0 ? "" : ` class="dim"`}>
-            <td>${escapeHtml(p.type || "—")}<div class="s">${escapeHtml(p.company || "")}</div></td>
-            <td class="n"><span class="num">${fmt0(Number(p.balance) || 0)}</span></td></tr>`).join("");
-        return `<div class="mt-owner">${escapeHtml(o)}</div>
-          <table class="mt"><tbody>${prodRows}</tbody>
-            <tfoot><tr><td>סה"כ ${escapeHtml(o)}</td><td class="n"><span class="num">${fmt0(Number(cur.totalBalance) || 0)}</span></td></tr></tfoot>
-          </table>
-          ${sub ? `<div class="small muted" style="margin-top:4px">${sub}</div>` : ""}`;
+        return `<div class="owner"><span>${esc(o)}</span><span class="small muted">דוח מתאריך <span class="num">${fmtDate(cur.reportDate)}</span></span></div>
+          <div class="rows">
+            ${prods.map(p => line(esc(p.type || "—"), money0(Number(p.balance) || 0), esc(p.company || ""), Number(p.balance) > 0 ? "" : "dim")).join("")}
+            ${line(`סה"כ ${esc(o)}`, money0(Number(cur.totalBalance) || 0), "", "sum")}
+            ${line(`מתחילת השנה (<span class="num">1.1.${yt.year}</span>)`, signed(yt.change), yt.note ? `מתוכן ${esc(yt.note)}` : "")}
+          </div>`;
       }).join("");
-      const last = reps[reps.length - 1];
-      return `<div class="card" style="margin-bottom:12px">
-        <h3>פנסיה וחיסכון<span class="spacer"></span>${owners.length > 1 ? `<span class="num">${fmt0(grand)}</span>` : ""}</h3>
+      return `<div class="card">
+        <h3>פנסיה וחיסכון<span class="spacer"></span>${owners.length > 1 ? money0(grand) : ""}</h3>
         ${groups}
-        <div class="small muted" style="margin-top:10px">דוח מתאריך ${fmtDate(last.reportDate)} · קריאה בלבד</div>
+        <div class="note">הדוח האחרון של כל אחד, בלי קשר לשנה שנבחרה למעלה. קריאה בלבד.</div>
       </div>`;
     }
 
@@ -1487,27 +1699,41 @@
       const items = appData.transactions.filter(t => t.trackOn && t.trackEnd)
         .map(tx => ({ tx, daysLeft: Math.ceil((new Date(tx.trackEnd).getTime() - today) / 86400000) }))
         .sort((a, b) => (Boolean(a.tx.trackRenewed) - Boolean(b.tx.trackRenewed)) || (a.daysLeft - b.daysLeft));
-      if (!items.length) return "";
+      if (!items.length) return `<div class="card"><h3>מעקב וחידושים</h3><div class="empty">אין הוצאות במעקב. מסמנים אותן בתוכנת המחשב.</div></div>`;
       const rows = items.map(({ tx, daysLeft }) => {
-        const cls = tx.trackRenewed ? "dim" : daysLeft < 0 ? "late" : daysLeft <= 30 ? "soon" : "";
-        const when = tx.trackRenewed ? "טופל" : daysLeft < 0 ? "פג תוקף" : daysLeft <= 30 ? `עוד ${daysLeft} ימים` : "";
-        return `<tr class="${cls}">
-          <td>${escapeHtml(tx.subCategory || tx.category)}</td>
-          <td>${escapeHtml(tx.trackCompany || "—")}</td>
-          <td class="n"><span class="num">${fmt0(Number(tx.totalAmount) || 0)}</span></td>
-          <td class="n"><span class="num">${fmtDate(tx.trackEnd)}</span>${when ? `<div class="s">${when}</div>` : ""}</td>
-        </tr>`;
+        const [cls, when] = tx.trackRenewed ? ["done", "טופל"] : daysLeft < 0 ? ["late", "פג תוקף"]
+          : daysLeft <= 30 ? ["soon", daysLeft === 0 ? "מסתיים היום" : daysLeft === 1 ? "עוד יום" : `עוד ${daysLeft} ימים`] : ["", ""];
+        return line(esc(tx.subCategory || tx.category), `${money0(Number(tx.totalAmount) || 0)}<div class="s">עד <span class="num">${fmtDate(tx.trackEnd)}</span></div>`,
+          `${esc(tx.trackCompany || "—")}${when ? `<div><span class="tag ${cls}">${when}</span></div>` : ""}`, tx.trackRenewed ? "dim" : "");
       }).join("");
-      return `<div class="card" style="margin-bottom:12px">
+      return `<div class="card">
         <h3>מעקב וחידושים</h3>
-        <table class="mt"><thead><tr><th>הוצאה</th><th>חברה</th><th class="n">סכום כולל</th><th class="n">סוף תקופה</th></tr></thead>
-          <tbody>${rows}</tbody></table>
+        <div class="rows">${rows}</div>
+        <div class="note">כל ההוצאות שבמעקב, בלי קשר לשנה שנבחרה למעלה. קריאה בלבד.</div>
       </div>`;
     }
 
+    const YEAR_PARTS = [["chart", "גרף"], ["pension", "פנסיה"], ["track", "מעקב"]];
+    function yearPartHtml() { return ui.yPart === "pension" ? pensionCardHtml() : ui.yPart === "track" ? trackCardHtml() : yearChartHtml(); }
+    // switches the part without redrawing the page, so the thumb can slide
+    function setYearPart(part) {
+      ui.yPart = part;
+      const seg = $("yearSeg"), box = $("yearPart"); if (!seg || !box) return;
+      seg.style.setProperty("--i", YEAR_PARTS.findIndex(p => p[0] === part));
+      seg.querySelectorAll("button").forEach(b => { const on = b.dataset.v === part; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      box.innerHTML = yearPartHtml();
+      animate(true);
+    }
     function viewYear() {
       const y = ui.yYear;
-      const years = yearsWithData();
+      return `<div>
+        <div class="chips">${yearsWithData().map(yy => `<button class="chip ${yy === y ? "on" : ""}" data-act="year-set" data-v="${yy}" aria-pressed="${yy === y}">${yy}</button>`).join("")}</div>
+        <div class="seg" id="yearSeg" role="group" aria-label="חלקי המסך" style="--n:3;--i:${YEAR_PARTS.findIndex(p => p[0] === ui.yPart)};margin-bottom:20px">${YEAR_PARTS.map(([k, l]) => `<button class="${ui.yPart === k ? "on" : ""}" data-act="year-part" data-v="${k}" aria-pressed="${ui.yPart === k}">${l}</button>`).join("")}</div>
+        <div id="yearPart">${yearPartHtml()}</div>
+      </div>`;
+    }
+    function yearChartHtml() {
+      const y = ui.yYear;
       const elapsed = getElapsedMonthsCount(y);
       const months = [];
       let incYtd = 0, expYtd = 0;
@@ -1519,23 +1745,16 @@
       const opening = getOpeningBalanceInfo(y).value;
       const isCur = y === REAL_CURRENT_YEAR;
       const end = isCur ? getBalanceAsOfToday(y).yearEndBalance : getYearClosingBalance(y);
-      // bar chart, January on the right (RTL)
-      const W = 340, H = 170, pad = 22, maxV = Math.max(1, ...months.map(x => Math.max(x.incomeTotal, x.expenseTotal)));
-      const colW = (W - 10) / 12, bw = Math.min(9, colW / 2 - 2);
-      let bars = "";
-      months.forEach((md, m) => {
-        const xc = W - 5 - colW * (m + 0.5);
-        const hi = (md.incomeTotal / maxV) * (H - pad - 8), he = (md.expenseTotal / maxV) * (H - pad - 8);
-        const future = isCur && m >= elapsed;
-        const op = future ? 0.35 : 1;
-        bars += `<g data-act="goto-month" data-y="${y}" data-m="${m}" style="cursor:pointer">
-          <rect x="${(xc - colW / 2).toFixed(1)}" y="0" width="${colW.toFixed(1)}" height="${H}" fill="transparent"/>
-          <rect x="${(xc + 1).toFixed(1)}" y="${(H - pad - hi).toFixed(1)}" width="${bw}" height="${hi.toFixed(1)}" rx="3" fill="#34d399" opacity="${op}"/>
-          <rect x="${(xc - 1 - bw).toFixed(1)}" y="${(H - pad - he).toFixed(1)}" width="${bw}" height="${he.toFixed(1)}" rx="3" fill="#fdba74" opacity="${op}"/>
-          <text x="${xc.toFixed(1)}" y="${H - 6}" font-size="10" fill="${m === REAL_CURRENT_MONTH_INDEX && isCur ? "#2dd4bf" : "#94a3b8"}" text-anchor="middle">${shortMonth(m)}</text>
-        </g>`;
-      });
-      const chart = `<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="rgba(148,163,184,.25)"/>${bars}</svg>`;
+      // v8: two half-years on one scale, January on the left, amount in thousands above every bar
+      const maxV = Math.max(1, ...months.map(x => Math.max(x.incomeTotal, x.expenseTotal)));
+      const k = v => { const n = v / 1000; return n >= 99.95 ? String(Math.round(n)) : n.toFixed(1); };
+      const col = (v, cls) => `<div class="col ${cls}">${v > 0 ? k(v) : ""}<i style="height:${Math.round((Math.max(0, v) / maxV) * 112)}px"></i></div>`;
+      const half = from => `<div class="half">${months.slice(from, from + 6).map((md, j) => {
+        const m = from + j;
+        return `<button class="mon${isCur && m >= elapsed ? " future" : ""}${isCur && m === REAL_CURRENT_MONTH_INDEX ? " now" : ""}" data-act="goto-month" data-y="${y}" data-m="${m}"
+          aria-label="${HEBREW_MONTHS[m]}: הכנסות ${fmt0(md.incomeTotal)}, הוצאות ${fmt0(md.expenseTotal)}. לפירוט החודש">
+          <div class="cols">${col(md.incomeTotal, "inc")}${col(md.expenseTotal, "exp")}</div><span class="mname" dir="rtl">${shortMonth(m)}</span></button>`;
+      }).join("")}</div>`;
 
       const cutoff = elapsed - 1;
       const cats = Object.keys(appData.dictionaries.expenseCategories)
@@ -1545,45 +1764,41 @@
       if (gen > 0) cats.push({ name: GENERAL_LABEL, total: gen });
       cats.sort((a, b) => b.total - a.total);
       const catTotal = cats.reduce((s, c) => s + c.total, 0) || 1;
+      const net = incYtd - expYtd;
 
-      return `<div>
-        <div class="chips">${years.map(yy => `<button class="chip ${yy === y ? "on" : ""}" data-act="year-set" data-v="${yy}">${yy}</button>`).join("")}</div>
-        ${pensionCardHtml()}
-        ${trackCardHtml()}
-        <div class="card">
-          <h3>${isCur ? `מתחילת השנה (${elapsed} חודשים)` : `שנת ${y}`}</h3>
-          <div class="kpis">
-            <div class="kpi"><div class="k">הכנסות</div><div class="v inc">${money0(incYtd)}</div></div>
-            <div class="kpi"><div class="k">הוצאות</div><div class="v exp">${money0(expYtd)}</div></div>
-            <div class="kpi"><div class="k">מאזן</div><div class="v ${incYtd - expYtd >= 0 ? "inc" : "exp"}">${money0(incYtd - expYtd)}</div></div>
-            <div class="kpi"><div class="k">ממוצע הכנסה לחודש</div><div class="v">${money0(incYtd / elapsed)}</div></div>
-            <div class="kpi"><div class="k">ממוצע הוצאה לחודש</div><div class="v">${money0(expYtd / elapsed)}</div></div>
-            <div class="kpi"><div class="k">${isCur ? "צפי יתרה בסוף השנה" : "יתרת סגירה"}</div><div class="v">${money0(end)}</div></div>
-          </div>
-          <div class="small muted" style="margin-top:8px">יתרת פתיחה: ${formatCurrency(opening)} · ממוצעים לפי פעילות שוטפת בלבד</div>
+      return `<div class="card">
+          <h3>הכנסות והוצאות לפי חודש</h3>
+          ${half(0)}${half(6)}
+          <div class="legend"><span><i style="background:var(--bar-inc)"></i>הכנסות</span><span><i style="background:var(--bar-exp)"></i>הוצאות</span></div>
+          <div class="note" style="text-align:center">באלפי שקלים. הקשה על חודש פותחת את הפירוט.</div>
         </div>
         <div class="card">
-          <h3>הכנסות והוצאות לפי חודש</h3>
-          ${chart}
-          <div class="legend"><span><i style="background:#34d399"></i>הכנסות</span><span><i style="background:#fdba74"></i>הוצאות</span><span class="small">הקש על חודש לפירוט</span></div>
+          <h3>${isCur ? `מתחילת השנה (${elapsed === 1 ? "חודש אחד" : `${elapsed} חודשים`})` : `שנת ${y}`}</h3>
+          <div class="rows">
+            ${line("יתרת פתיחה", money(opening))}
+            ${line("הכנסות", money0(incYtd, "inc"), `ממוצע לחודש ${money0(incYtd / elapsed)}`)}
+            ${line("הוצאות", money0(expYtd, "exp"), `ממוצע לחודש ${money0(expYtd / elapsed)}`)}
+            ${line("מאזן", money0(net, net >= 0 ? "inc" : "exp"))}
+            ${line(isCur ? "צפי יתרה בסוף השנה" : "יתרת סגירה", money0(end), "", "sum")}
+          </div>
+          <div class="note">הכנסות, הוצאות וממוצעים לפי פעילות שוטפת בלבד. היתרות כוללות גם תנועות הוניות.</div>
         </div>
         <div class="card">
           <h3>לאן הלך הכסף ${isCur ? "מתחילת השנה" : `ב-${y}`}</h3>
           ${cats.length ? `<div class="rows">${cats.map(c => `
-            <div class="row tap" data-act="q-cat" data-v="${esc(c.name)}" data-y="${y}">
-              <div class="lbl">${esc(c.name)} <span class="small muted">${Math.round((c.total / catTotal) * 100)}%</span><div class="bar"><i style="width:0" data-w="${((c.total / cats[0].total) * 100).toFixed(1)}"></i></div></div>
-              <div class="amt exp">${money0(c.total)}</div>
-            </div>`).join("")}</div>` : `<div class="empty">אין נתונים</div>`}
+            <button class="row tap" data-act="q-cat" data-v="${esc(c.name)}" data-y="${y}">
+              <div class="lbl">${esc(c.name)} <span class="s">${Math.round((c.total / catTotal) * 100)}%</span><div class="bar"><i style="width:0" data-w="${((c.total / cats[0].total) * 100).toFixed(1)}"></i></div></div>
+              <div class="amt">${money0(c.total, "exp")}</div>
+            </button>`).join("")}</div>` : `<div class="empty">אין נתונים</div>`}
         </div>
         <div class="card">
           <h3>מאזן חודשי</h3>
           <div class="rows">${months.map((md, m) => (md.incomeTotal || md.expenseTotal) ? `
-            <div class="row tap" data-act="goto-month" data-y="${y}" data-m="${m}">
-              <div class="lbl">${HEBREW_MONTHS[m]}<div class="s"><span class="inc">${fmt0(md.incomeTotal)}</span> · <span class="exp">${fmt0(md.expenseTotal)}</span></div></div>
-              <div class="amt ${md.netFlow >= 0 ? "inc" : "exp"}">${money0(md.netFlow)}</div>
-            </div>` : "").join("")}</div>
-        </div>
-      </div>`;
+            <button class="row tap" data-act="goto-month" data-y="${y}" data-m="${m}">
+              <div class="lbl">${HEBREW_MONTHS[m]}<div class="s">נכנס ${money0(md.incomeTotal, "inc")}, יצא ${money0(md.expenseTotal, "exp")}</div></div>
+              <div class="amt">${money0(md.netFlow, md.netFlow >= 0 ? "inc" : "exp")}</div>
+            </button>` : "").join("") || `<div class="empty">אין נתונים</div>`}</div>
+        </div>`;
     }
 
     // ==================== SHEETS ====================
@@ -1616,9 +1831,9 @@
         <div class="kv"><span>תאריך</span><span>${fmtDate(tx.transactionDate)}</span></div>
         <div class="kv"><span>חודש חיוב</span><span>${(() => { const p = parseYearMonth(tx.startMonth); return monthName(p.year, p.monthIndex0); })()}</span></div>
         <div class="kv"><span>אמצעי תשלום</span><span>${esc(tx.paymentMethod || "")}</span></div>
-        ${st.totalInstallments > 1 ? `<div class="kv"><span>תשלומים</span><span>${st.currentInstallment}/${st.totalInstallments} · סה״כ ${formatCurrency(tx.totalAmount)}</span></div>
-          <div class="kv"><span>נשאר לשלם</span><span>${formatCurrency(st.remainingAmount)}</span></div>` : ""}
-        ${tx.recurringGroupId ? `<div class="kv"><span>סדרה חוזרת</span><span>🔁 כל חודש</span></div>` : ""}
+        ${st.totalInstallments > 1 ? `<div class="kv"><span>תשלומים</span><span>${st.currentInstallment}/${st.totalInstallments} · סה״כ ${money(tx.totalAmount)}</span></div>
+          <div class="kv"><span>נשאר לשלם</span><span>${money(st.remainingAmount)}</span></div>` : ""}
+        ${tx.recurringGroupId ? `<div class="kv"><span>סדרה חוזרת</span><span>כל חודש</span></div>` : ""}
         ${tx.note ? `<div class="kv"><span>הערה</span><span>${esc(tx.note)}</span></div>` : ""}
         ${tx.source ? `<div class="kv"><span>מקור</span><span class="small">${tx.source.startsWith("card_import") ? "ייבוא דפי אשראי" : tx.source === "mobile" ? "נרשם בטלפון" : esc(tx.source)}</span></div>` : ""}
         ${canEdit() ? `<div style="margin-top:16px"><button class="btn primary" data-act="edit" data-id="${esc(id)}">עריכה</button>
@@ -1673,11 +1888,11 @@
       const sm = parseYearMonth(f.startMonth);
       const chip = (act, v, on, label) => `<button class="chip ${on ? "on" : ""}" data-act="${act}" data-v="${esc(v)}">${esc(label || v)}</button>`;
       openSheet(`${sheetHead(f.mode === "new" ? "תנועה חדשה" : "עריכת תנועה")}
-        <div class="seg">
+        <div class="seg" role="group" aria-label="סוג תנועה" style="--i:${f.type === "income" ? 1 : 0}">
           <button class="e ${f.type === "expense" ? "on" : ""}" data-act="f-type" data-v="expense">הוצאה</button>
           <button class="i ${f.type === "income" ? "on" : ""}" data-act="f-type" data-v="income">הכנסה</button>
         </div>
-        <input class="amount-input ${f.type === "income" ? "inc" : "exp"}" id="fAmount" inputmode="decimal" placeholder="0 ₪" value="${esc(f.amount)}" data-f="amount" autocomplete="off" />
+        <input class="amount-input ${f.type === "income" ? "inc" : "exp"}" id="fAmount" aria-label="סכום" inputmode="decimal" placeholder="0 ₪" value="${esc(f.amount)}" data-f="amount" autocomplete="off" />
 
         <div class="field-label">קטגוריה</div>
         <div class="wrap-chips">${cats.map(c => chip("f-cat", c, c === f.category && !f.newCat)).join("")}${chip("f-newcat", "", f.newCat, "+ חדשה")}</div>
@@ -1688,8 +1903,8 @@
         ${f.newSub ? `<input class="inp" style="margin-top:8px" placeholder="שם תת-קטגוריה חדשה" data-f="sub" value="${esc(f.sub)}">` : ""}` : ""}
 
         <div class="two">
-          <div><div class="field-label">תאריך</div><input class="inp" type="date" data-f="date" value="${esc(f.date)}"></div>
-          <div><div class="field-label">חודש חיוב (יורד מהבנק)</div><input class="inp" type="month" data-f="startMonth" value="${esc(f.startMonth)}"></div>
+          <div><div class="field-label">תאריך</div><input class="inp" type="date" aria-label="תאריך" data-f="date" value="${esc(f.date)}"></div>
+          <div><div class="field-label">חודש חיוב (יורד מהבנק)</div><input class="inp" type="month" aria-label="חודש חיוב" data-f="startMonth" value="${esc(f.startMonth)}"></div>
         </div>
 
         <div class="field-label">אמצעי תשלום</div>
@@ -1698,20 +1913,20 @@
         ${isCard && f.mode === "new" ? `<div class="hint">חיובי כרטיס אשראי נכנסים בייבוא דפי הכרטיס במחשב. אם תרשום כאן — וודא שלא יירשם פעמיים.</div>` : ""}
 
         ${f.type === "expense" && !f.recurring ? `<div class="toggle-row"><span>מספר תשלומים</span>
-          <div class="stepper"><button data-act="f-inst" data-v="-1">−</button><span class="v">${f.installments}</span><button data-act="f-inst" data-v="1">+</button></div></div>
-          ${f.installments > 1 && Number(f.amount) > 0 ? `<div class="small muted" style="margin-top:4px">${f.installments} תשלומים × ${formatCurrency(Number(f.amount) / f.installments)} לחודש</div>` : ""}` : ""}
+          <div class="stepper"><button data-act="f-inst" data-v="-1" aria-label="פחות תשלומים">−</button><span class="v">${f.installments}</span><button data-act="f-inst" data-v="1" aria-label="יותר תשלומים">+</button></div></div>
+          ${f.installments > 1 && Number(f.amount) > 0 ? `<div class="small muted" style="margin-top:4px">${f.installments} תשלומים × ${money(Number(f.amount) / f.installments)} לחודש</div>` : ""}` : ""}
 
-        <div class="toggle-row"><span>תנועה הונית <span class="small muted">(לא חלק מהפעילות השוטפת)</span></span><label class="switch"><input type="checkbox" data-f="capital" ${f.capital ? "checked" : ""}><span></span></label></div>
+        <div class="toggle-row"><span>תנועה הונית <span class="small muted">(לא חלק מהפעילות השוטפת)</span></span><label class="switch"><input type="checkbox" aria-label="תנועה הונית" data-f="capital" ${f.capital ? "checked" : ""}><span></span></label></div>
 
-        ${f.mode === "new" ? `<div class="toggle-row"><span>חוזרת כל חודש</span><label class="switch"><input type="checkbox" data-f="recurring" ${f.recurring ? "checked" : ""}><span></span></label></div>
-          ${f.recurring ? `<div class="toggle-row"><span>כמה חודשים</span><div class="stepper"><button data-act="f-rec" data-v="-1">−</button><span class="v">${f.recCount}</span><button data-act="f-rec" data-v="1">+</button></div></div>
+        ${f.mode === "new" ? `<div class="toggle-row"><span>חוזרת כל חודש</span><label class="switch"><input type="checkbox" aria-label="חוזרת כל חודש" data-f="recurring" ${f.recurring ? "checked" : ""}><span></span></label></div>
+          ${f.recurring ? `<div class="toggle-row"><span>כמה חודשים</span><div class="stepper"><button data-act="f-rec" data-v="-1" aria-label="פחות חודשים">−</button><span class="v">${f.recCount}</span><button data-act="f-rec" data-v="1" aria-label="יותר חודשים">+</button></div></div>
           <div class="small muted" style="margin-top:4px">ייווצרו ${f.recCount} רשומות: מ${HEBREW_MONTHS[sm.monthIndex0]} ${sm.year} עד ${(() => { const e = parseYearMonth(addMonthsToYm(f.startMonth, f.recCount - 1)); return `${HEBREW_MONTHS[e.monthIndex0]} ${e.year}`; })()}</div>` : ""}` : ""}
 
         ${f.mode === "edit" && f.isSeries ? `<div class="field-label">העדכון חל על</div>
-          <div class="seg"><button class="${f.scope === "this" ? "on i" : ""}" data-act="f-scope" data-v="this">רק החודש הזה</button><button class="${f.scope === "following" ? "on i" : ""}" data-act="f-scope" data-v="following">מהחודש הזה והלאה</button></div>` : ""}
+          <div class="seg" role="group" aria-label="העדכון חל על" style="--i:${f.scope === "this" ? 0 : 1}"><button class="${f.scope === "this" ? "on" : ""}" data-act="f-scope" data-v="this">רק החודש הזה</button><button class="${f.scope === "following" ? "on" : ""}" data-act="f-scope" data-v="following">מהחודש הזה והלאה</button></div>` : ""}
 
         <div class="field-label">הערה</div>
-        <input class="inp" data-f="note" value="${esc(f.note)}" placeholder="למשל: שם בית העסק" autocomplete="off">
+        <input class="inp" aria-label="הערה" data-f="note" value="${esc(f.note)}" placeholder="למשל: שם בית העסק" autocomplete="off">
 
         <div style="margin-top:18px"><button class="btn primary" data-act="f-save">${f.mode === "new" ? "שמירה" : "שמירת שינויים"}</button></div>
       `);
@@ -1796,7 +2011,7 @@
       const tx = findTx(id); if (!tx) return;
       const name = esc(tx.subCategory || tx.category);
       openSheet(`${sheetHead("מחיקת תנועה")}
-        <p>למחוק את <b>${name}</b> בסך <b>${formatCurrency(tx.totalAmount)}</b>?</p>
+        <p>למחוק את <b>${name}</b> בסך <b>${money(tx.totalAmount)}</b>?</p>
         ${tx.recurringGroupId ? `<button class="btn danger" data-act="del-do" data-id="${esc(id)}" data-v="one">מחק רק את החודש הזה</button>
           <button class="btn danger" data-act="del-do" data-id="${esc(id)}" data-v="following">מחק את החודש הזה וכל הבאים בסדרה</button>`
         : `<button class="btn danger" data-act="del-do" data-id="${esc(id)}" data-v="one">כן, למחוק</button>`}
@@ -1818,7 +2033,7 @@
       const cur = appData.monthlyBankOutflows[ym];
       openSheet(`${sheetHead("יציאות מהעו״ש — " + monthName(ui.mYear, ui.mIdx))}
         <div class="small muted">סך כל היציאות מחשבון הבנק בחודש הזה (מדף הבנק). ההפרש מול ההוצאות המפורטות נרשם כ"הוצאות כללי".</div>
-        <input class="amount-input" id="outflowInput" inputmode="decimal" placeholder="0 ₪" value="${cur !== undefined && cur !== null ? esc(cur) : ""}">
+        <input class="amount-input" id="outflowInput" aria-label="סך היציאות מהעו״ש" inputmode="decimal" placeholder="0 ₪" value="${cur !== undefined && cur !== null ? esc(cur) : ""}">
         <div style="margin-top:18px"><button class="btn primary" data-act="outflow-save">שמירה</button>
         ${cur !== undefined && cur !== null ? `<button class="btn ghost" data-act="outflow-clear">מחיקת הסכום</button>` : ""}</div>`);
       setTimeout(() => { const a = $("outflowInput"); a && a.focus(); }, 280);
@@ -1838,10 +2053,10 @@
       const bal = getBalanceAsOfToday(REAL_CURRENT_YEAR);
       openSheet(`${sheetHead("תנועות עתידיות השנה")}
         <div class="small muted" style="margin-bottom:8px">תנועות שכבר נרשמו אבל התאריך שלהן עוד לא הגיע. הן לא נכללות ביתרה של היום.</div>
-        <div class="sub" style="background:none;padding:0">${bal.futureItems.map(it => `<div class="tx">
+        <div class="sub">${bal.futureItems.map(it => `<div class="tx">
           <div class="lbl">${esc(it.tx.note || it.tx.subCategory || it.tx.category)}<div class="s">${formatDayMonthHe(it.date)} · ${esc(it.tx.category || "")}</div></div>
-          <div class="amt ${it.sign > 0 ? "inc" : "exp"}">${it.sign > 0 ? "+" : "-"}${money(it.amount)}</div></div>`).join("")}</div>
-        <div class="kv" style="margin-top:8px"><span>יתרה צפויה בסוף השנה</span><span><b>${formatCurrency(bal.yearEndBalance)}</b></span></div>`);
+          <div class="amt">${signed(it.sign * it.amount, it.sign > 0 ? "inc" : "exp")}</div></div>`).join("")}</div>
+        <div class="kv" style="margin-top:8px"><span>יתרה צפויה בסוף השנה</span><span><b>${money(bal.yearEndBalance)}</b></span></div>`);
     }
     function openSettings() {
       const f = loadJSON(K.file);
@@ -1849,7 +2064,8 @@
       const last = Number(localStorage.getItem(K.lastSync)) || 0;
       const stateText = { ok: "מחובר ומסונכרן", view: "מחובר — צפייה בלבד", busy: "מסנכרן…", offline: "אין אינטרנט", auth: "צריך להתחבר מחדש", error: "שגיאה: " + (sync.msg || ""), local: "לא מחובר לגוגל", none: "" }[sync.state] || "";
       openSheet(`${sheetHead("הגדרות וסנכרון")}
-        <div class="card" style="margin-bottom:12px">
+        ${themeSettingsHtml()}
+        <div class="card">
           <h3>Google Drive</h3>
           ${GOOGLE_CLIENT_ID ? `
             <div class="kv"><span>מצב</span><span>${esc(stateText)}</span></div>
@@ -1885,7 +2101,7 @@
         }
         const cur = (loadJSON(K.file) || {}).id;
         openSheet(`${sheetHead("בחירת קובץ נתונים")}
-          ${files.map(x => `<button class="row tap" style="width:100%;text-align:right" data-act="use-file" data-id="${esc(x.id)}">
+          ${files.map(x => `<button class="row tap" style="margin-top:8px" data-act="use-file" data-id="${esc(x.id)}">
             <div class="lbl">${x.id === cur ? "✓ " : ""}${esc(x.name)}<div class="s">${folderNames[x.id] ? "תיקייה: " + esc(folderNames[x.id]) + " · " : ""}${x.ownedByMe ? "שלי" : "שותף איתי: " + esc((x.owners && x.owners[0] && x.owners[0].displayName) || "")} · עודכן ${new Date(x.modifiedTime).toLocaleString("he-IL")}${x.capabilities && x.capabilities.canEdit ? "" : " · צפייה בלבד"}</div></div>
             <div class="amt link">בחר</div></button>`).join("")}`);
       } catch (e) { if (e.code === "auth") { setSync("auth"); toast("צריך להתחבר לגוגל קודם"); } else toast("שגיאה: " + e.message); }
@@ -1915,8 +2131,7 @@
           if (!Array.isArray(parsed.transactions)) throw new Error("bad");
           if (appData.transactions.length && !confirm(`לטעון את "${file.name}" (${parsed.transactions.length} תנועות) במקום הנתונים שבטלפון?`)) return;
           mergeLoadedData(parsed);
-          saveLocal();
-          saveJSON(K.base, rd.result);
+          saveSynced(rd.result);
           setDirty(false);
           closeSheet();
           render();
@@ -1937,7 +2152,7 @@
       const el = e.target.closest("[data-act]"); if (!el) return;
       const a = el.dataset.act, v = el.dataset.v;
       switch (a) {
-        case "tab": ui.tab = v; window.scrollTo(0, 0); render(); if (v === "month") scrollMonthChip(); break;
+        case "tab": ui.tab = v; window.scrollTo(0, 0); render(true); if (v === "month") scrollMonthChip(); break;
         case "add": openAdd(); break;
         case "settings": openSettings(); break;
         case "close-sheet": closeSheet(); break;
@@ -1957,13 +2172,13 @@
         case "goto-month":
           ui.tab = "month"; ui.mYear = Number(el.dataset.y); ui.mIdx = Number(el.dataset.m);
           if (el.dataset.cat) ui.open.add(`e|${el.dataset.cat}`);
-          window.scrollTo(0, 0); render(); scrollMonthChip(); break;
+          window.scrollTo(0, 0); render(true); scrollMonthChip(); break;
         case "month-step": {
           const t = ui.mYear * 12 + ui.mIdx + Number(v);
           ui.mYear = Math.floor(t / 12); ui.mIdx = t % 12; render(); scrollMonthChip(); break;
         }
         case "month-set": ui.mIdx = Number(el.dataset.m); render(); scrollMonthChip(); break;
-        case "toggle": { const k = el.dataset.k; ui.open.has(k) ? ui.open.delete(k) : ui.open.add(k); el.parentElement.classList.toggle("open"); break; }
+        case "toggle": { const k = el.dataset.k; ui.open.has(k) ? ui.open.delete(k) : ui.open.add(k); el.setAttribute("aria-expanded", el.parentElement.classList.toggle("open")); break; }
         case "tx": openTxDetail(el.dataset.id, Number(el.dataset.y), Number(el.dataset.m)); break;
         case "edit": openEdit(el.dataset.id); break;
         case "delete": askDelete(el.dataset.id); break;
@@ -1972,6 +2187,9 @@
         case "outflow-save": saveOutflow(false); break;
         case "outflow-clear": saveOutflow(true); break;
         case "year-set": ui.yYear = Number(v); render(); break;
+        case "year-part": setYearPart(v); break;
+        case "theme-toggle": setTheme(document.documentElement.dataset.theme === "night" ? "day" : "night"); break;
+        case "theme-set": setTheme(v); break;
         case "q-set":
           ui.q[el.dataset.k] = v;
           if (el.dataset.k === "type") { ui.q.cat = ""; ui.q.sub = ""; }
@@ -1983,7 +2201,7 @@
           if (yy === REAL_CURRENT_YEAR) ui.q.period = "ytd";
           else if (yy === REAL_CURRENT_YEAR - 1) ui.q.period = "lastyear";
           else { ui.q.period = "custom"; ui.q.from = `${yy}-01`; ui.q.to = `${yy}-12`; }
-          window.scrollTo(0, 0); render(); break;
+          window.scrollTo(0, 0); render(true); break;
         }
         // form
         case "f-type": form.type = v; form.category = ""; form.sub = ""; form.newCat = form.newSub = false; form.installments = 1;
@@ -2169,9 +2387,9 @@
     function lockSettingsHtml() {
       const la = lockAfterSec();
       const opt = (v, l) => `<button class="chip ${la === v ? "on" : ""}" data-act="lock-after" data-v="${v}">${l}</button>`;
-      return `<div class="card" style="margin-bottom:12px">
+      return `<div class="card">
         <h3>אבטחה</h3>
-        ${bioAvail ? `<div class="toggle-row" style="margin-top:0"><span>פתיחה בטביעת אצבע</span><label class="switch"><input type="checkbox" data-act="bio-toggle" ${bioEnabled() ? "checked" : ""}><span></span></label></div>` : ""}
+        ${bioAvail ? `<div class="toggle-row" style="margin-top:0"><span>פתיחה בטביעת אצבע</span><label class="switch"><input type="checkbox" aria-label="פתיחה בטביעת אצבע" data-act="bio-toggle" ${bioEnabled() ? "checked" : ""}><span></span></label></div>` : ""}
         <div class="field-label">נעילה אוטומטית אחרי יציאה מהאפליקציה</div>
         <div class="wrap-chips">${opt(0, "מיד")}${opt(60, "אחרי דקה")}${opt(300, "אחרי 5 דקות")}</div>
         <div style="margin-top:12px"><button class="btn ghost" data-act="pin-change">שינוי קוד כניסה</button><button class="btn ghost" data-act="lock-now">נעילה עכשיו</button></div>
@@ -2224,7 +2442,7 @@
 
     // ==================== START ====================
     (function start() {
-      $("todayLabel").textContent = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
+      $("todayLabel").textContent = new Date().toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "long" });
       const raw = localStorage.getItem(K.local);
       if (raw) { try { mergeLoadedData(JSON.parse(raw)); } catch (e) {} }
       if (!GOOGLE_CLIENT_ID) sync.state = "local";
@@ -2232,6 +2450,10 @@
       else if (!getToken()) sync.state = "auth";
       const f = loadJSON(K.file); if (f && f.canEdit === false) sync.canEdit = false;
       render();
+      updateThemeUi();
+      // the balance runs up once, when the lock screen opens for the first time
+      const firstOpen = new MutationObserver(() => { if (!document.body.classList.contains("locked")) { firstOpen.disconnect(); countUp(); } });
+      firstOpen.observe(document.body, { attributes: true, attributeFilter: ["class"] });
       checkBioAvail();
       showLock(pinInfo() ? "unlock" : "setup1");   // v2: always starts locked
       if (GOOGLE_CLIENT_ID) { loadGis(); if (getToken()) syncNow(); }
