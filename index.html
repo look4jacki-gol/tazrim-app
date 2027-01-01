@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="" />
-  <title>תזרים נייד • גרסה 8</title>
+  <title>תזרים נייד • גרסה 9</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -114,10 +114,23 @@
     .bar.inc > i { background: var(--bar-inc); }
 
     /* month nav */
-    .monthnav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .monthnav .cur { flex: 1; text-align: center; font-size: 20px; font-weight: 700; }
-    .chev { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 22px; box-shadow: 3px 3px 8px var(--shade), -3px -3px 8px var(--light); }
+    .month-page { min-height: calc(100vh - 190px); touch-action: pan-y; }
+    .monthnav { position: sticky; top: calc(65px + env(safe-area-inset-top)); z-index: 20; direction: ltr; display: flex; align-items: center; gap: 8px; margin: -16px -16px 4px; padding: 10px 16px 8px; background: var(--bg); }
+    .monthnav .cur { flex: 1; text-align: center; font-size: 21px; font-weight: 700; }
+    .chev { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: var(--bg); box-shadow: 3px 3px 8px var(--shade), -3px -3px 8px var(--light); }
     .chev:active { box-shadow: inset 4px 4px 8px var(--shade), inset -4px -4px 8px var(--light); }
+    .strip { position: relative; direction: ltr; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 6px; margin-bottom: 20px; border-radius: 20px; background: var(--well);
+      box-shadow: inset 3px 3px 7px var(--shade), inset -3px -3px 7px var(--light); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .strip-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 12); border-radius: 14px; background: var(--knob); border: 1px solid var(--line);
+      box-shadow: 2px 2px 6px var(--shade); transform: translateX(calc(var(--m) * 100%)); transition: transform .3s cubic-bezier(.3,.8,.3,1); }
+    .strip button { position: relative; min-width: 0; padding: 8px 0 3px; border-radius: 14px; font-size: 14px; line-height: 22px; color: var(--muted); }
+    .strip button.on { color: var(--accent); font-weight: 700; }
+    .sbars { height: 42px; display: flex; align-items: flex-end; justify-content: center; gap: 1px; }
+    .sbars i { width: 7px; border-radius: 3px 3px 0 0; background: var(--bar-exp); }
+    .sbars i.inc { background: var(--bar-inc); }
+    .strip .future .sbars { opacity: .4; }
+    .month-clip { position: relative; margin-inline: -16px; padding-inline: 16px; overflow: hidden; overflow: clip visible; }
+    .month-old { position: absolute; top: 0; inset-inline: 16px; pointer-events: none; }
     .chips { display: flex; gap: 8px; overflow-x: auto; padding: 5px 5px 14px; margin: 0 -5px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip { position: relative; flex: none; min-height: 40px; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--row); color: var(--text); font-size: 15px; white-space: nowrap; }
@@ -138,6 +151,7 @@
     .sub-head { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 700; padding: 2px 6px 6px; }
     .tx { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 50px; padding: 8px 12px; border-radius: 12px; text-align: start; background: var(--row); border: 1px solid var(--line); }
     .tx + .tx { margin-top: 6px; }
+    .cats > .tx + .tx { margin-top: 0; }
     .tx .lbl { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
     .tx .lbl .s { font-size: 14px; font-weight: 400; color: var(--muted); }
     .tx .amt { font-weight: 700; white-space: nowrap; }
@@ -169,12 +183,21 @@
     .search-box svg { flex: none; }
     .search-box input { flex: 1; min-width: 0; min-height: 48px; background: none; border: 0; outline: none; font-size: 16px; }
     .search-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+    .filter-line { display: flex; gap: 8px; margin-bottom: 16px; }
+    .filter-open { flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 16px; text-align: start; background: var(--row); border: 1px solid var(--line); }
+    .filter-open svg { flex: none; color: var(--muted); }
+    .filter-open .what { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+    .filter-line.on .filter-open { border: 2px solid var(--accent); }
+    .filter-line.on .filter-open svg { color: var(--accent); }
+    .filter-reset { flex: none; min-height: 50px; padding: 0 14px; border-radius: 16px; font-size: 15px; font-weight: 700; background: var(--row); border: 1px solid var(--line); }
+    .card.result { padding-block: 12px; }
+    .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; font-size: 16px; }
     .field-label { font-size: 15px; font-weight: 600; margin: 16px 0 8px; }
     select.sel, input.inp, textarea.inp { width: 100%; min-width: 0; min-height: 48px; background-color: var(--row); border: 1px solid var(--field-line); border-radius: 14px; padding: 10px 12px; font-size: 16px; }
     select.sel option { background: var(--row); color: var(--text); }
     select.sel:disabled { color: var(--muted); border-color: var(--line); opacity: 1; }
     .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
-    .result-total { font-size: 32px; font-weight: 700; }
+    .result-total { font-size: 28px; font-weight: 700; line-height: 1.3; }
 
     /* bottom nav */
     nav.bottom {
@@ -354,7 +377,7 @@
     //  Same data file (finance_data.json in Google Drive), same calculation engine as the PC app.
     //  The engine below is copied automatically from the PC version (tools/mobile/sync_engine.js).
     // =====================================================================================
-    const APP_VERSION = 8;
+    const APP_VERSION = 9;
     // Google Cloud project "tazrim" → OAuth client (type "Web", origin https://look4jacki-gol.github.io). Public by design.
     const GOOGLE_CLIENT_ID = "186412168603-oonj5at7kfal625778a68gf99vmkn9pm.apps.googleusercontent.com";
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
@@ -991,7 +1014,7 @@
     function loadJSON(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
     function saveJSON(key, v) { try { localStorage.setItem(key, typeof v === "string" ? v : JSON.stringify(v)); return true; } catch (e) { return false; } }
     function monthName(y, m) { return `${HEBREW_MONTHS[m]} ${y}`; }
-    function shortMonth(m) { return HEBREW_MONTHS[m].slice(0, 3) + "׳"; }
+    function shortMonth(m) { const n = HEBREW_MONTHS[m]; return n.length <= 4 ? n : n.slice(0, 3) + "׳"; }
     function toast(msg, ms = 2600) {
       const t = $("toast"); t.textContent = msg; t.classList.add("show");
       clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
@@ -1465,12 +1488,12 @@
     }
 
     // ---------- MONTH ----------
-    function txLine(r, y, m) {
+    function txLine(r, y, m, label = "") {
       const tx = r.tx;
       const st = r.stats && r.stats.totalInstallments > 1 ? `<span class="badge">${r.stats.currentInstallment}/${r.stats.totalInstallments}</span>` : "";
       const rec = tx.recurringGroupId ? `<span class="badge">חוזר</span>` : "";
       const cap = tx.isCapital ? `<span class="badge cap">הוני</span>` : "";
-      const title = tx.note || tx.subCategory || tx.category;
+      const title = label || tx.note || tx.subCategory || tx.category;
       return `<button class="tx" data-act="tx" data-id="${esc(tx.id)}" data-y="${y}" data-m="${m}">
         <div class="lbl">${esc(title)}${st}${rec}${cap}<div class="s">${fmtDate(getChargeDate(tx, y, m))} · ${esc(tx.paymentMethod || "")}</div></div>
         <div class="amt ${tx.type === "income" ? "inc" : "exp"}">${money(r.monthlyAmount)}</div>
@@ -1489,8 +1512,109 @@
         </div>
       </div>`;
     }
+    // v9: the year as a strip of 12 small columns (January on the left, same figures as the year chart).
+    // Tap a month, drag along the strip, or swipe the page. A raised pill marks the chosen month.
+    function monthStripHtml(y, m) {
+      const data = Array.from({ length: 12 }, (_, i) => getYearMonthData(y, i));
+      const max = Math.max(1, ...data.map(d => Math.max(d.incomeTotal, d.expenseTotal)));
+      const bar = (v, cls) => `<i class="${cls}" style="height:${v > 0 ? Math.max(2, Math.round((v / max) * 42)) : 0}px"></i>`;
+      const future = i => y * 12 + i > REAL_CURRENT_YEAR * 12 + REAL_CURRENT_MONTH_INDEX;
+      return `<div class="strip" id="monthStrip" role="group" aria-label="חודשי ${y}" style="--m:${m}"><span class="strip-pill"></span>${data.map((d, i) => `<button class="${i === m ? "on" : ""}${future(i) ? " future" : ""}" data-act="month-set" data-m="${i}" aria-pressed="${i === m}"
+        aria-label="${monthName(y, i)}: הכנסות ${fmt0(d.incomeTotal)}, הוצאות ${fmt0(d.expenseTotal)}, פעילות שוטפת"><span class="sbars">${bar(d.incomeTotal, "inc")}${bar(d.expenseTotal, "")}</span><span>${i + 1}</span></button>`).join("")}</div>`;
+    }
     function viewMonth() {
       const y = ui.mYear, m = ui.mIdx;
+      const chev = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+      return `<div class="month-page">
+        <div class="monthnav">
+          <button class="chev" data-act="month-step" data-v="-1" aria-label="חודש קודם">${chev("M15 5l-7 7 7 7")}</button>
+          <div class="cur" id="monthTitle" dir="rtl" aria-live="polite">${monthName(y, m)}</div>
+          <button class="chev" data-act="month-step" data-v="1" aria-label="חודש הבא">${chev("M9 5l7 7-7 7")}</button>
+        </div>
+        ${monthStripHtml(y, m)}
+        <div class="month-clip" id="monthClip"><div id="monthBody">${monthBodyHtml(y, m)}</div></div>
+      </div>`;
+    }
+    // moves to another month without redrawing the page: the strip, open categories and scroll position stay.
+    // from = how far the finger already dragged the page (px)
+    function setMonth(t, { slide = true, from = 0 } = {}) {
+      const dir = Math.sign(t - (ui.mYear * 12 + ui.mIdx)); if (!dir) return;
+      const y = Math.floor(t / 12), m = t % 12, sameYear = y === ui.mYear;
+      ui.mYear = y; ui.mIdx = m;
+      const strip = $("monthStrip"), clip = $("monthClip"), body = $("monthBody");
+      if (!strip || !clip || !body) { render(); return; }
+      $("monthTitle").textContent = monthName(y, m);
+      if (sameYear) {
+        strip.style.setProperty("--m", m);
+        strip.querySelectorAll("button").forEach((b, i) => { b.classList.toggle("on", i === m); b.setAttribute("aria-pressed", i === m); });
+      } else {
+        strip.outerHTML = monthStripHtml(y, m);
+        $("monthStrip").classList.add("fade-in");
+      }
+      clip.querySelectorAll(".month-old").forEach(o => o.remove());
+      body.getAnimations().forEach(a => a.cancel());
+      const old = slide && !calm.matches ? body.cloneNode(true) : null;
+      body.style.transform = "";
+      body.innerHTML = monthBodyHtml(y, m);
+      if (!old) return;
+      const w = clip.clientWidth, move = { duration: 300, easing: "cubic-bezier(.25,.6,.3,1)" };
+      old.removeAttribute("id"); old.className = "month-old"; old.setAttribute("aria-hidden", "true"); old.inert = true; old.style.transform = "";
+      clip.appendChild(old);
+      old.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${-dir * w}px)` }], { ...move, fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
+      body.animate([{ transform: `translateX(${from + dir * w}px)` }, { transform: "none" }], move);
+    }
+    function stepMonth(d, opt) { setMonth(ui.mYear * 12 + ui.mIdx + d, opt); }
+
+    // finger: along the strip = jump between months; anywhere else = the page follows the finger (left = next month)
+    const EDGE = 24;               // the phone's own "back" gesture starts at the edge of the screen
+    let drag = null, dragged = false;
+    function stripMonthAt(x) {
+      const r = $("monthStrip").getBoundingClientRect();
+      return Math.max(0, Math.min(11, Math.floor(((x - r.left - 6) / (r.width - 12)) * 12)));
+    }
+    function onDragStart(e) {
+      drag = null;
+      if (ui.tab !== "month" || sheetOpen || !e.isPrimary || e.button > 0) return;
+      if (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return;
+      const strip = !!e.target.closest("#monthStrip");
+      if (!strip && e.pointerType === "mouse") return;
+      drag = { id: e.pointerId, strip, x: e.clientX, y: e.clientY, dx: 0, on: false, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
+    }
+    function onDragMove(e) {
+      const d = drag; if (!d || e.pointerId !== d.id) return;
+      d.dx = e.clientX - d.x;
+      if (!d.on) {
+        const ax = Math.abs(d.dx), ay = Math.abs(e.clientY - d.y);
+        if (Math.max(ax, ay) < 8) return;
+        if (ax < ay * 1.2) { drag = null; return; }      // up / down: leave it to the normal scroll
+        d.on = true;
+        try { $("view").setPointerCapture(d.id); } catch (er) {}
+      }
+      if (d.strip) { setMonth(ui.mYear * 12 + stripMonthAt(e.clientX), { slide: false }); return; }
+      if (e.timeStamp > d.lastT) { d.v = (e.clientX - d.lastX) / (e.timeStamp - d.lastT); d.lastX = e.clientX; d.lastT = e.timeStamp; }
+      const body = $("monthBody");
+      if (body && !calm.matches) body.style.transform = `translateX(${d.dx}px)`;
+    }
+    function onDragEnd(e) {
+      const d = drag; if (!d || e.pointerId !== d.id) return;
+      drag = null;
+      if (!d.on) return;
+      dragged = true; setTimeout(() => { dragged = false; }, 60);     // the end of a drag is not a tap
+      if (d.strip) return;
+      const far = Math.abs(d.dx) > Math.min(110, window.innerWidth * 0.25);
+      const flick = Math.abs(d.dx) > 30 && Math.abs(d.v) > 0.4 && Math.sign(d.v) === Math.sign(d.dx) && e.timeStamp - d.lastT < 80;
+      if (e.type === "pointerup" && (far || flick)) { stepMonth(d.dx < 0 ? 1 : -1, { from: calm.matches ? 0 : d.dx }); return; }
+      const body = $("monthBody"); if (!body) return;
+      body.style.transform = "";
+      if (!calm.matches) body.animate([{ transform: `translateX(${d.dx}px)` }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+    }
+    $("view").addEventListener("pointerdown", onDragStart);
+    window.addEventListener("pointermove", onDragMove);
+    window.addEventListener("pointerup", onDragEnd);
+    window.addEventListener("pointercancel", onDragEnd);
+    window.addEventListener("click", (e) => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
+
+    function monthBodyHtml(y, m) {
       const md = getYearMonthData(y, m);
       const exp = groupByCategory(md.expenseItems).sort((a, b) => b.total - a.total);
       const inc = groupByCategory(md.incomeItems).sort((a, b) => b.total - a.total);
@@ -1500,16 +1624,7 @@
       const capExp = md.capitalExpense;
       const incAll = md.incomeTotal + capInc, expAll = md.expenseTotal + capExp, netAll = incAll - expAll;
       const capNote = v => v > 0 ? `מתוכן הוני ${money0(v)}` : "";
-      const months = [];
-      for (let i = 0; i < 12; i++) months.push(i);
-      return `<div>
-        <div class="monthnav">
-          <button class="chev" data-act="month-step" data-v="-1" aria-label="חודש קודם"><bdi dir="ltr">›</bdi></button>
-          <div class="cur">${monthName(y, m)}</div>
-          <button class="chev" data-act="month-step" data-v="1" aria-label="חודש הבא"><bdi dir="ltr">‹</bdi></button>
-        </div>
-        <div class="chips" id="monthChips">${months.map(i => `<button class="chip ${i === m ? "on" : ""}" data-act="month-set" data-m="${i}">${HEBREW_MONTHS[i]}</button>`).join("")}</div>
-
+      return `
         <div class="card">
           <div class="rows">
             ${line("הכנסות", money0(incAll, "inc"), capNote(capInc))}
@@ -1538,8 +1653,7 @@
         ${capItems.length ? `<div class="card">
           <h3>תנועות הוניות <span class="spacer"></span>${signed(md.capitalNet, "cap")}</h3>
           <div class="sub">${capItems.map(r => txLine(r, y, m)).join("")}</div>
-        </div>` : ""}
-      </div>`;
+        </div>` : ""}`;
     }
 
     // ---------- SEARCH ("שליפה") ----------
@@ -1591,52 +1705,152 @@
       }
       return { rows, perMonth, total, generalTotal, months: b - a + 1 };
     }
-    function viewSearch() {
+    // ---------- v9: search screen = one summary line, the result, and groups that open ----------
+    const Q_DEFAULT = { text: "", type: "expense", cat: "", sub: "", period: "ytd", from: "", to: "", withCapital: false };
+    const isFiltered = () => ["text", "type", "cat", "sub", "period", "withCapital"].some(k => ui.q[k] !== Q_DEFAULT[k]);
+    // a, b = month numbers (year * 12 + month)
+    function spanLabel(a, b, withYear) {
+      const ya = Math.floor(a / 12), yb = Math.floor(b / 12), s = k => shortMonth(k % 12);
+      if (a === b) return s(a) + (withYear ? ` ${ya}` : "");
+      return ya === yb ? `${s(a)}–${s(b)}${withYear ? ` ${ya}` : ""}` : `${s(a)} ${ya}–${s(b)} ${yb}`;
+    }
+    function querySummary() {
+      const q = ui.q;
+      const what = q.cat ? [q.cat, q.sub].filter(Boolean).join(" / ") : q.type === "income" ? "כל ההכנסות" : "כל ההוצאות";
+      const when = q.period === "custom" ? spanLabel(...periodRange("custom"), true) : (PERIODS.find(p => p[0] === q.period) || ["", ""])[1];
+      return [what, when, q.withCapital ? "כולל הוניות" : ""].filter(Boolean).join(" · ");
+    }
+    function countLabel(n) { return ui.q.type === "income" ? (n === 1 ? "הכנסה אחת" : `${n} הכנסות`) : (n === 1 ? "חיוב אחד" : `${n} חיובים`); }
+
+    // category → sub-category → its rows. The rows keep their month, so nothing is calculated again.
+    function searchGroups(rows) {
+      return groupByCategory(rows.map(x => ({ tx: x.r.tx, monthlyAmount: x.r.monthlyAmount, x }))).sort((a, b) => b.total - a.total)
+        .map(c => ({ name: c.name, total: c.total, rows: c.subs.flatMap(s => s.items.map(i => i.x)), subs: c.subs.map(s => ({ name: s.name, total: s.total, rows: s.items.map(i => i.x) })) }));
+    }
+    // inside a sub-category: a purchase in instalments is one entry, every other charge is its own entry. Newest first.
+    function subEntries(rows) {
+      const when = x => getChargeDate(x.r.tx, x.y, x.m), newest = (a, b) => when(b).localeCompare(when(a));
+      const deals = new Map(), out = [];
+      rows.slice().sort(newest).forEach(x => {
+        if (!(x.r.stats && x.r.stats.totalInstallments > 1)) { out.push({ rows: [x] }); return; }
+        if (!deals.has(x.r.tx.id)) { const d = { deal: x.r.tx, rows: [] }; deals.set(x.r.tx.id, d); out.push(d); }
+        deals.get(x.r.tx.id).rows.push(x);
+      });
+      return out;
+    }
+    const qBodies = new Map();     // key → function that builds the inside of a group. Built only when the group is open.
+    function openable(key, title, note, amount, build) {
+      qBodies.set(key, build);
+      const open = ui.open.has(key);
+      return `<div class="cat ${open ? "open" : ""}">
+        <button class="cat-head" data-act="q-toggle" data-k="${esc(key)}" aria-expanded="${open}">
+          <span class="arrow">◀</span><div class="lbl"><b>${title}</b><div class="small muted">${note}</div></div>${amount ? `<div class="amt">${amount}</div>` : ""}
+        </button>
+        <div class="cat-body">${open ? build() : ""}</div>
+      </div>`;
+    }
+    function groupNote(rows, manyYears) {
+      const ks = rows.map(x => x.y * 12 + x.m);
+      return `${countLabel(rows.length)} · ${spanLabel(Math.min(...ks), Math.max(...ks), manyYears)}`;
+    }
+    function subGroupHtml(cat, s, manyYears) {
+      const cls = ui.q.type === "income" ? "inc" : "exp";
+      const amount = rows => money(rows.reduce((t, x) => t + x.r.monthlyAmount, 0), cls);
+      const title = tx => tx.note || tx.subCategory || tx.category;
+      const own = x => title(x.r.tx) === s.name;                       // the name is already in the group's header: show the month
+      const row = (x, byMonth) => txLine(x.r, x.y, x.m, byMonth ? monthName(x.y, x.m) : "");
+      const paid = d => `${Math.max(...d.rows.map(x => x.r.stats.currentInstallment))} מתוך ${d.rows[0].r.stats.totalInstallments} תשלומים`;
+      const entries = subEntries(s.rows), only = entries.length === 1 && entries[0].deal ? entries[0] : null;
+      const note = only ? [title(only.deal) !== s.name ? esc(title(only.deal)) : "", paid(only), groupNote(s.rows, manyYears).split(" · ")[1]].filter(Boolean).join(" · ") : groupNote(s.rows, manyYears);
+      return openable(`q|s|${cat}|${s.name}`, esc(s.name), note, amount(s.rows), () => only ? only.rows.map(x => row(x, true)).join("") :
+        `<div class="cats">${entries.map(d => {
+          if (!d.deal) return row(d.rows[0], own(d.rows[0]));
+          const same = title(d.deal) === s.name, cap = d.deal.isCapital ? `<span class="badge cap">הוני</span>` : "";
+          return openable(`q|i|${d.deal.id}`, (same ? paid(d) : esc(title(d.deal))) + cap, `${same ? "" : paid(d) + " · "}${groupNote(d.rows, manyYears).split(" · ")[1]}`, amount(d.rows), () => d.rows.map(x => row(x, true)).join(""));
+        }).join("")}</div>`);
+    }
+    function searchGroupsHtml(res) {
+      const q = ui.q, [a, b] = periodRange(q.period), manyYears = Math.floor(a / 12) !== Math.floor(b / 12);
+      const cls = q.type === "income" ? "inc" : "exp";
+      const groups = searchGroups(res.rows);
+      const html = q.cat ? groups.flatMap(c => c.subs.map(s => subGroupHtml(c.name, s, manyYears)))
+        : groups.map(c => openable(`q|c|${c.name}`, esc(c.name), groupNote(c.rows, manyYears), money(c.total, cls), () => `<div class="cats">${c.subs.map(s => subGroupHtml(c.name, s, manyYears)).join("")}</div>`));
+      if (res.generalTotal > 0) html.push(line(GENERAL_LABEL, money(res.generalTotal, "exp"), "יציאות עו״ש שלא פורטו"));
+      return html.join("");
+    }
+    function toggleGroup(el) {
+      const k = el.dataset.k, open = !ui.open.has(k), box = el.parentElement, body = box.querySelector(".cat-body");
+      if (open) ui.open.add(k); else ui.open.delete(k);
+      box.classList.toggle("open", open); el.setAttribute("aria-expanded", open);
+      body.innerHTML = open && qBodies.has(k) ? qBodies.get(k)() : "";
+      if (open) { body.classList.add("fade-in"); animate(true); }
+    }
+
+    // ---------- filters: in a sheet, so the thumb reaches them and "back" closes them ----------
+    function filterHtml() {
       const q = ui.q;
       const dict = q.type === "income" ? appData.dictionaries.incomeCategories : appData.dictionaries.expenseCategories;
-      const cats = Object.keys(dict);
       const subs = q.cat ? (dict[q.cat] || []) : [];
       const res = runQuery();
+      return `<div class="seg" role="group" aria-label="סוג תנועה" style="--i:${q.type === "income" ? 1 : 0}">
+          <button class="e ${q.type === "expense" ? "on" : ""}" data-act="q-set" data-k="type" data-v="expense" aria-pressed="${q.type === "expense"}">הוצאות</button>
+          <button class="i ${q.type === "income" ? "on" : ""}" data-act="q-set" data-k="type" data-v="income" aria-pressed="${q.type === "income"}">הכנסות</button>
+        </div>
+        <div class="field-label">תקופה</div>
+        <div class="wrap-chips">${PERIODS.map(([k, l]) => `<button class="chip ${q.period === k ? "on" : ""}" data-act="q-set" data-k="period" data-v="${k}" aria-pressed="${q.period === k}">${l}</button>`).join("")}</div>
+        ${q.period === "custom" ? `<div class="two"><div><div class="field-label">מחודש</div><input class="inp" type="month" aria-label="מחודש" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></div>
+          <div><div class="field-label">עד חודש</div><input class="inp" type="month" aria-label="עד חודש" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></div></div>` : ""}
+        <div class="field-label">קטגוריה</div>
+        <select class="sel" data-q="cat" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>${Object.keys(dict).map(c => `<option ${c === q.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+        ${q.cat ? `<div class="field-label">תת-קטגוריה</div>
+        <select class="sel" data-q="sub" aria-label="תת-קטגוריה"><option value="">כל תתי-הקטגוריות</option>${subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(s => `<option ${s === q.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
+        <div class="toggle-row" style="margin-top:16px"><span>כולל תנועות הוניות</span><label class="switch"><input type="checkbox" aria-label="כולל תנועות הוניות" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></label></div>
+        <div style="margin-top:18px"><button class="btn primary" data-act="close-sheet">הצגת התוצאה: <span id="filterTotal">${money0(res.total)}</span></button>
+          ${isFiltered() ? `<button class="btn ghost" data-act="q-reset">איפוס הסינון</button>` : ""}</div>`;
+    }
+    function openFilters() { openSheet(`${sheetHead("סינון")}<div id="filterBox">${filterHtml()}</div>`); }
+    // after a change: the page behind is already redrawn; the open sheet is refreshed in place
+    function refreshFilters(field) {
+      const box = $("filterBox"); if (!sheetOpen || !box) return;
+      if (field === "from" || field === "to") { $("filterTotal").innerHTML = money0(runQuery().total); return; }   // do not close the phone's month picker
+      keepSheetScroll(() => { box.innerHTML = filterHtml(); });
+      const el = field && box.querySelector(`[data-q="${field}"]`); if (el) el.focus({ preventScroll: true });
+    }
+
+    function viewSearch() {
+      const q = ui.q, res = runQuery(), filtered = isFiltered();
       const maxM = Math.max(1, ...res.perMonth.map(p => p.total));
       const cls = q.type === "income" ? "inc" : "exp";
-      const shown = res.rows.slice().sort((x, y2) => (y2.y * 12 + y2.m) - (x.y * 12 + x.m) || (y2.r.tx.transactionDate || "").localeCompare(x.r.tx.transactionDate || ""));
-      const desc = [q.cat, q.sub, q.text && `"${q.text}"`].filter(Boolean).join(" · ") || (q.type === "income" ? "כל ההכנסות" : "כל ההוצאות");
+      qBodies.clear();
+      const months = () => `<div class="rows">${res.perMonth.slice().reverse().map(p => `
+            <button class="row tap" data-act="goto-month" data-y="${p.y}" data-m="${p.m}">
+              <div class="lbl">${HEBREW_MONTHS[p.m]} ${p.y}<div class="bar ${cls === "inc" ? "inc" : ""}"><i style="width:0" data-w="${((p.total / maxM) * 100).toFixed(1)}"></i></div></div>
+              <div class="amt">${money0(p.total)}</div></button>`).join("")}</div>`;
+      const n = res.rows.length;
       return `<div>
         <div class="search-box">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
           <input id="qText" type="search" aria-label="חיפוש" placeholder="חיפוש: בית עסק, הערה, קטגוריה…" value="${esc(q.text)}" data-q="text" autocomplete="off" />
         </div>
-        <div class="seg" role="group" aria-label="סוג תנועה" style="--i:${q.type === "income" ? 1 : 0};margin-bottom:14px">
-          <button class="e ${q.type === "expense" ? "on" : ""}" data-act="q-set" data-k="type" data-v="expense">הוצאות</button>
-          <button class="i ${q.type === "income" ? "on" : ""}" data-act="q-set" data-k="type" data-v="income">הכנסות</button>
+        <div class="filter-line ${filtered ? "on" : ""}">
+          <button class="filter-open" data-act="q-filters" aria-haspopup="dialog">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+            <span class="what">${esc(querySummary())}</span><span class="link">סינון</span>
+          </button>
+          ${filtered ? `<button class="filter-reset" data-act="q-reset">איפוס</button>` : ""}
         </div>
-        <div class="wrap-chips" style="margin-bottom:14px">${PERIODS.map(([k, l]) => `<button class="chip ${q.period === k ? "on" : ""}" data-act="q-set" data-k="period" data-v="${k}">${l}</button>`).join("")}</div>
-        ${q.period === "custom" ? `<div class="two" style="margin-bottom:10px"><div><div class="field-label">מחודש</div><input class="inp" type="month" aria-label="מחודש" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></div>
-          <div><div class="field-label">עד חודש</div><input class="inp" type="month" aria-label="עד חודש" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></div></div>` : ""}
-        <div class="two">
-          <select class="sel" data-q="cat" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>${cats.map(c => `<option ${c === q.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-          <select class="sel" data-q="sub" aria-label="תת-קטגוריה" ${q.cat ? "" : "disabled"}><option value="">כל תתי-הקטגוריות</option>${subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(s => `<option ${s === q.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
-        </div>
-        <div class="toggle-row"><span>כולל תנועות הוניות</span><label class="switch"><input type="checkbox" aria-label="כולל תנועות הוניות" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></label></div>
 
-        <div class="card" style="margin-top:14px">
-          <div class="small muted">${esc(desc)}</div>
-          <div class="result-total ${cls}">${money(res.total)}</div>
-          <div class="rows" style="margin-top:10px">
-            ${line("מספר תנועות", res.rows.length)}
-            ${line("ממוצע לחודש", money0(res.total / res.months), res.months === 1 ? "חודש אחד" : `${res.months} חודשים`)}
-          </div>
-          ${res.generalTotal > 0 ? `<div class="small muted" style="margin-top:8px">כולל ${GENERAL_LABEL}: ${money(res.generalTotal)}</div>` : ""}
-          ${res.months > 1 ? `<div class="rows" style="margin-top:14px">${res.perMonth.slice().reverse().map(p => `
-            <button class="row tap" data-act="goto-month" data-y="${p.y}" data-m="${p.m}">
-              <div class="lbl">${HEBREW_MONTHS[p.m]} ${p.y}<div class="bar ${cls === "inc" ? "inc" : ""}"><i style="width:0" data-w="${((p.total / maxM) * 100).toFixed(1)}"></i></div></div>
-              <div class="amt">${money0(p.total)}</div></button>`).join("")}</div>` : ""}
+        <div class="card result">
+          <div class="result-head"><b>${esc(q.sub || q.cat || (q.type === "income" ? "כל ההכנסות" : "כל ההוצאות"))}</b><span class="result-total ${cls}">${money(res.total)}</span></div>
+          <div class="small muted">${n === 1 ? "תנועה אחת" : `${n} תנועות`} · ממוצע לחודש ${money0(res.total / res.months)}${res.months > 1 ? ` (${res.months} חודשים)` : ""}</div>
         </div>
 
         <div class="card">
-          <h3>התנועות <span class="spacer"></span><span class="small muted">${shown.length > 150 ? "150 האחרונות" : ""}</span></h3>
-          ${shown.length ? `<div class="sub">${shown.slice(0, 150).map(x => txLine(x.r, x.y, x.m)).join("")}</div>` : `<div class="empty">לא נמצאו תנועות</div>`}
+          <h3>התנועות</h3>
+          ${n || res.generalTotal > 0 ? `<div class="cats">${searchGroupsHtml(res)}</div>`
+            : `<div class="empty">לא נמצאו תנועות${filtered ? `<div style="margin-top:14px"><button class="btn ghost" data-act="q-reset">איפוס הסינון</button></div>` : ""}</div>`}
         </div>
+        ${res.months > 1 && res.total > 0 ? `<div class="card">${openable("q|months", "לפי חודשים", "כמה בכל חודש", "", months)}</div>` : ""}
       </div>`;
     }
 
@@ -1807,7 +2021,7 @@
       $("sheetBody").innerHTML = html;
       $("sheet").scrollTop = 0;
       $("sheet").classList.add("open"); $("sheetBackdrop").classList.add("open");
-      if (!sheetOpen) { sheetOpen = true; history.pushState({ sheet: 1 }, ""); }
+      if (!sheetOpen) { sheetOpen = true; history.pushState({ sheet: 1, nav: nav.i }, ""); }
     }
     function closeSheet(fromPop = false) {
       if (!sheetOpen) return;
@@ -1815,7 +2029,28 @@
       $("sheet").classList.remove("open"); $("sheetBackdrop").classList.remove("open");
       if (!fromPop && history.state && history.state.sheet) history.back();
     }
-    window.addEventListener("popstate", () => { if (sheetOpen) closeSheet(true); });
+    // v9: the phone's back button returns to the previous screen, exactly as it was (chosen month, open rows, scroll).
+    // Every move to another screen adds one history step; changes inside a screen (month, filters) do not.
+    const nav = { i: 0, snaps: [] };
+    history.scrollRestoration = "manual";
+    history.replaceState({ nav: 0 }, "");
+    function navSnap() { return { ui: { ...ui, open: new Set(ui.open), q: { ...ui.q } }, y: window.scrollY }; }
+    function goTo(change) {
+      nav.snaps[nav.i] = navSnap();
+      change();
+      nav.i++; nav.snaps.length = nav.i;
+      history.pushState({ nav: nav.i }, "");
+      window.scrollTo(0, 0); render(true);
+    }
+    window.addEventListener("popstate", (e) => {
+      if (sheetOpen) { closeSheet(true); return; }
+      const to = (e.state && e.state.nav) || 0;
+      if (to === nav.i) return;               // a sheet was closed by its own button
+      const s = nav.snaps[to];
+      nav.snaps[nav.i] = navSnap(); nav.i = to;
+      if (s) Object.assign(ui, s.ui, { open: new Set(s.ui.open), q: { ...s.ui.q } }); else ui.tab = "home";
+      render(); window.scrollTo(0, s ? s.y : 0);
+    });
     const sheetHead = t => `<h2>${t}<button class="x" data-act="close-sheet" aria-label="סגירה">✕</button></h2>`;
 
     function findTx(id) { return appData.transactions.find(t => t.id === id); }
@@ -2152,7 +2387,9 @@
       const el = e.target.closest("[data-act]"); if (!el) return;
       const a = el.dataset.act, v = el.dataset.v;
       switch (a) {
-        case "tab": ui.tab = v; window.scrollTo(0, 0); render(true); if (v === "month") scrollMonthChip(); break;
+        case "tab":
+          if (v === ui.tab) { window.scrollTo(0, 0); break; }
+          goTo(() => { ui.tab = v; }); break;
         case "add": openAdd(); break;
         case "settings": openSettings(); break;
         case "close-sheet": closeSheet(); break;
@@ -2170,14 +2407,16 @@
         case "export": exportData(); break;
         case "future": openFuture(); break;
         case "goto-month":
-          ui.tab = "month"; ui.mYear = Number(el.dataset.y); ui.mIdx = Number(el.dataset.m);
-          if (el.dataset.cat) ui.open.add(`e|${el.dataset.cat}`);
-          window.scrollTo(0, 0); render(true); scrollMonthChip(); break;
-        case "month-step": {
-          const t = ui.mYear * 12 + ui.mIdx + Number(v);
-          ui.mYear = Math.floor(t / 12); ui.mIdx = t % 12; render(); scrollMonthChip(); break;
-        }
-        case "month-set": ui.mIdx = Number(el.dataset.m); render(); scrollMonthChip(); break;
+          goTo(() => {
+            ui.tab = "month"; ui.mYear = Number(el.dataset.y); ui.mIdx = Number(el.dataset.m);
+            if (el.dataset.cat) ui.open.add(`e|${el.dataset.cat}`);
+          });
+          break;
+        case "month-step": stepMonth(Number(v)); break;
+        case "month-set": setMonth(ui.mYear * 12 + Number(el.dataset.m)); break;
+        case "q-toggle": toggleGroup(el); break;
+        case "q-filters": openFilters(); break;
+        case "q-reset": Object.assign(ui.q, Q_DEFAULT); render(); refreshFilters(); break;
         case "toggle": { const k = el.dataset.k; ui.open.has(k) ? ui.open.delete(k) : ui.open.add(k); el.setAttribute("aria-expanded", el.parentElement.classList.toggle("open")); break; }
         case "tx": openTxDetail(el.dataset.id, Number(el.dataset.y), Number(el.dataset.m)); break;
         case "edit": openEdit(el.dataset.id); break;
@@ -2193,15 +2432,18 @@
         case "q-set":
           ui.q[el.dataset.k] = v;
           if (el.dataset.k === "type") { ui.q.cat = ""; ui.q.sub = ""; }
-          render(); break;
+          render(); refreshFilters(); break;
         case "q-cat": {
           const yy = Number(el.dataset.y);
-          ui.tab = "search"; ui.q.type = "expense"; ui.q.text = ""; ui.q.sub = "";
+          goTo(() => {
+          ui.tab = "search"; ui.q.type = "expense"; ui.q.text = ""; ui.q.sub = ""; ui.q.withCapital = false;   // the year list is regular activity only
+          [...ui.open].filter(k => k.startsWith("q|")).forEach(k => ui.open.delete(k));
           ui.q.cat = v === GENERAL_LABEL ? "" : v;
           if (yy === REAL_CURRENT_YEAR) ui.q.period = "ytd";
           else if (yy === REAL_CURRENT_YEAR - 1) ui.q.period = "lastyear";
           else { ui.q.period = "custom"; ui.q.from = `${yy}-01`; ui.q.to = `${yy}-12`; }
-          window.scrollTo(0, 0); render(true); break;
+          });
+          break;
         }
         // form
         case "f-type": form.type = v; form.category = ""; form.sub = ""; form.newCat = form.newSub = false; form.installments = 1;
@@ -2231,8 +2473,9 @@
         const k = el.dataset.q;
         ui.q[k] = el.type === "checkbox" ? el.checked : el.value;
         if (k === "cat") ui.q.sub = "";
+        if (k === "sub" && el.value) ui.open.add(`q|s|${ui.q.cat}|${el.value}`);
         if (k === "text") { clearTimeout(viewSearch._t); viewSearch._t = setTimeout(() => { render(); const i = $("qText"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); }
-        else render();
+        else { render(); refreshFilters(k); }
       }
     });
     document.addEventListener("change", (e) => {
@@ -2240,10 +2483,6 @@
       if (el.dataset.f === "amount" && form && form.installments > 1) renderForm(false);
     });
     $("fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadFromPhoneFile(f); e.target.value = ""; });
-    function scrollMonthChip() {
-      requestAnimationFrame(() => { const c = document.querySelector("#monthChips .chip.on"); if (c) c.scrollIntoView({ inline: "center", block: "nearest" }); });
-    }
-
     // ==================== v2: ENTRY CODE (PIN) + FINGERPRINT ====================
     // The app opens only after the 4-digit code (or the phone's fingerprint). It locks again when you leave
     // the app for longer than the chosen time. Only a scrambled form of the code is kept (PBKDF2 + salt).
