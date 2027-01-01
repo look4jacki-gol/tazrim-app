@@ -190,6 +190,27 @@
     .filter-line.on .filter-open { border: 2px solid var(--accent); }
     .filter-line.on .filter-open svg { color: var(--accent); }
     .filter-reset { flex: none; min-height: 50px; padding: 0 14px; border-radius: 16px; font-size: 15px; font-weight: 700; background: var(--row); border: 1px solid var(--line); }
+    /* filter sheet: one connected card of 48px rows */
+    .fhidden { position: absolute; width: 1px; height: 1px; margin: 0 !important; overflow: hidden; clip-path: inset(50%); }
+    .sheet:has(#filterBox) .grab { margin: 0 auto 8px; }
+    .ftop { display: flex; align-items: center; gap: 10px; }
+    .ftop .seg { flex: 1; }
+    .fclose { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--row); border: 1px solid var(--line); font-size: 18px; }
+    .fcard { margin: 8px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--row); overflow: hidden; }
+    .frow { position: relative; display: flex; align-items: center; min-height: 48px; }
+    .frow + .frow { border-top: 1px solid var(--line); }
+    .flabel { position: absolute; inset-inline-start: 14px; font-size: 15px; color: var(--muted); pointer-events: none; }
+    .fsel { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 48px; padding-block: 0; padding-inline: 100px 34px; border: 0; border-radius: 0; background: transparent; font-size: 16px; font-weight: 700; text-align: end; text-align-last: end; cursor: pointer; }
+    .fsel.long { font-size: 14px; }
+    .fsel option { background: var(--row); color: var(--text); font-weight: 400; }
+    .frow:has(.fsel)::after { content: ""; position: absolute; inset-inline-end: 16px; top: 18px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+    .fsel:focus-visible, .fdates input:focus-visible { outline-offset: -3px; }
+    .fdates { gap: 8px; padding-inline: 14px 8px; }
+    .fdates label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; font-size: 15px; color: var(--muted); }
+    .fdates input { flex: 1; min-width: 0; width: 100%; height: 48px; padding: 0 2px; border: 0; background: transparent; font-size: 15px; font-weight: 600; }
+    .fcheck { justify-content: space-between; padding-inline: 14px; font-size: 15px; cursor: pointer; }
+    .ffoot { display: flex; gap: 8px; }
+    .ffoot .btn { flex: 1; min-width: 0; min-height: 50px; padding: 6px 10px; }
     .card.result { padding-block: 12px; }
     .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; font-size: 16px; }
     .field-label { font-size: 15px; font-weight: 600; margin: 16px 0 8px; }
@@ -1495,7 +1516,7 @@
       const cap = tx.isCapital ? `<span class="badge cap">הוני</span>` : "";
       const title = label || tx.note || tx.subCategory || tx.category;
       return `<button class="tx" data-act="tx" data-id="${esc(tx.id)}" data-y="${y}" data-m="${m}">
-        <div class="lbl">${esc(title)}${st}${rec}${cap}<div class="s">${fmtDate(getChargeDate(tx, y, m))} · ${esc(tx.paymentMethod || "")}</div></div>
+        <div class="lbl">${esc(title)}${st}${rec}${cap}<div class="s">${fmtDate(getChargeDate(tx, y, m))}${r.biz && r.biz.p ? ` · קנייה ${fmtDate(r.biz.p)}` : ""} · ${esc(tx.paymentMethod || "")}</div></div>
         <div class="amt ${tx.type === "income" ? "inc" : "exp"}">${money(r.monthlyAmount)}</div>
       </button>`;
     }
@@ -1676,6 +1697,12 @@
       return [cur, cur];
     }
     const PERIODS = [["month", "החודש"], ["prev", "חודש שעבר"], ["3m", "3 חודשים"], ["ytd", "מתחילת השנה"], ["12m", "12 חודשים"], ["lastyear", "שנה שעברה"], ["custom", "בחירה"]];
+    // the businesses behind one row in one month (tx.merchants is filled on the PC from the card statements)
+    function merchantsOf(r, y, m) {
+      const all = (Array.isArray(r.tx.merchants) ? r.tx.merchants : []).filter(e => e && e.n);
+      const ym = formatYearMonth(y, m);
+      return r.stats && r.stats.totalInstallments > 1 ? all.filter(e => String(e.d || "").slice(0, 7) === ym) : all;
+    }
     function runQuery() {
       const q = ui.q;
       const [a, b] = periodRange(q.period);
@@ -1694,7 +1721,14 @@
           if (q.sub && (tx.subCategory || "כללי") !== q.sub) return;
           if (text) {
             const hay = [tx.category, tx.subCategory, tx.note, tx.paymentMethod].join(" ").toLowerCase();
-            if (!hay.includes(text)) return;
+            if (!hay.includes(text)) {
+              // a business name: a row that holds several businesses (food) gives only the charges of the one searched for
+              const biz = merchantsOf(r, y, m), hit = biz.filter(e => String(e.n).toLowerCase().includes(text));
+              if (!hit.length) return;
+              (biz.length === 1 ? [{ ...r, biz: hit[0] }] : hit.map(e => ({ ...r, biz: e, monthlyAmount: Number(e.a) || 0 })))
+                .forEach(part => { rows.push({ r: part, y, m }); mt += part.monthlyAmount; });
+              return;
+            }
           }
           rows.push({ r, y, m }); mt += r.monthlyAmount;
         });
@@ -1758,7 +1792,7 @@
       const amount = rows => money(rows.reduce((t, x) => t + x.r.monthlyAmount, 0), cls);
       const title = tx => tx.note || tx.subCategory || tx.category;
       const own = x => title(x.r.tx) === s.name;                       // the name is already in the group's header: show the month
-      const row = (x, byMonth) => txLine(x.r, x.y, x.m, byMonth ? monthName(x.y, x.m) : "");
+      const row = (x, byMonth) => txLine(x.r, x.y, x.m, x.r.biz ? x.r.biz.n : byMonth ? monthName(x.y, x.m) : "");
       const paid = d => `${Math.max(...d.rows.map(x => x.r.stats.currentInstallment))} מתוך ${d.rows[0].r.stats.totalInstallments} תשלומים`;
       const entries = subEntries(s.rows), only = entries.length === 1 && entries[0].deal ? entries[0] : null;
       const note = only ? [title(only.deal) !== s.name ? esc(title(only.deal)) : "", paid(only), groupNote(s.rows, manyYears).split(" · ")[1]].filter(Boolean).join(" · ") : groupNote(s.rows, manyYears);
@@ -1787,34 +1821,48 @@
     }
 
     // ---------- filters: in a sheet, so the thumb reaches them and "back" closes them ----------
+    // v9: compact sheet. Every choice is one 48px row: the label on the right, the value across from it,
+    // and the whole row is the phone's own list.
     function filterHtml() {
       const q = ui.q;
       const dict = q.type === "income" ? appData.dictionaries.incomeCategories : appData.dictionaries.expenseCategories;
       const subs = q.cat ? (dict[q.cat] || []) : [];
       const res = runQuery();
-      return `<div class="seg" role="group" aria-label="סוג תנועה" style="--i:${q.type === "income" ? 1 : 0}">
-          <button class="e ${q.type === "expense" ? "on" : ""}" data-act="q-set" data-k="type" data-v="expense" aria-pressed="${q.type === "expense"}">הוצאות</button>
-          <button class="i ${q.type === "income" ? "on" : ""}" data-act="q-set" data-k="type" data-v="income" aria-pressed="${q.type === "income"}">הכנסות</button>
+      // opts = [value, text]
+      const pick = (field, label, value, opts) => {
+        const text = (opts.find(o => o[0] === value) || ["", ""])[1];
+        return `<div class="frow"><span class="flabel" aria-hidden="true">${label}</span><select class="fsel${text.length > 20 ? " long" : ""}" data-q="${field}" aria-label="${label}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
+      };
+      const same = s => [s, s];
+      return `<div class="ftop">
+          <div class="seg" role="group" aria-label="סוג תנועה" style="--i:${q.type === "income" ? 1 : 0}">
+            <button class="e ${q.type === "expense" ? "on" : ""}" data-act="q-set" data-k="type" data-v="expense" aria-pressed="${q.type === "expense"}">הוצאות</button>
+            <button class="i ${q.type === "income" ? "on" : ""}" data-act="q-set" data-k="type" data-v="income" aria-pressed="${q.type === "income"}">הכנסות</button>
+          </div>
+          <button class="fclose" data-act="close-sheet" aria-label="סגירת הסינון">✕</button>
         </div>
-        <div class="field-label">תקופה</div>
-        <div class="wrap-chips">${PERIODS.map(([k, l]) => `<button class="chip ${q.period === k ? "on" : ""}" data-act="q-set" data-k="period" data-v="${k}" aria-pressed="${q.period === k}">${l}</button>`).join("")}</div>
-        ${q.period === "custom" ? `<div class="two"><div><div class="field-label">מחודש</div><input class="inp" type="month" aria-label="מחודש" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></div>
-          <div><div class="field-label">עד חודש</div><input class="inp" type="month" aria-label="עד חודש" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></div></div>` : ""}
-        <div class="field-label">קטגוריה</div>
-        <select class="sel" data-q="cat" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>${Object.keys(dict).map(c => `<option ${c === q.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-        ${q.cat ? `<div class="field-label">תת-קטגוריה</div>
-        <select class="sel" data-q="sub" aria-label="תת-קטגוריה"><option value="">כל תתי-הקטגוריות</option>${subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(s => `<option ${s === q.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
-        <div class="toggle-row" style="margin-top:16px"><span>כולל תנועות הוניות</span><label class="switch"><input type="checkbox" aria-label="כולל תנועות הוניות" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></label></div>
-        <div style="margin-top:18px"><button class="btn primary" data-act="close-sheet">הצגת התוצאה: <span id="filterTotal">${money0(res.total)}</span></button>
-          ${isFiltered() ? `<button class="btn ghost" data-act="q-reset">איפוס הסינון</button>` : ""}</div>`;
+        <div class="fcard">
+          ${pick("period", "תקופה", q.period, PERIODS.map(([k, l]) => [k, k === "custom" ? "בחירת חודשים" : l]))}
+          ${q.period === "custom" ? `<div class="frow fdates">
+            <label><span>מ-</span><input type="month" aria-label="מחודש" data-q="from" value="${esc(q.from || formatYearMonth(REAL_CURRENT_YEAR, 0))}"></label>
+            <label><span>עד</span><input type="month" aria-label="עד חודש" data-q="to" value="${esc(q.to || formatYearMonth(REAL_CURRENT_YEAR, REAL_CURRENT_MONTH_INDEX))}"></label></div>` : ""}
+          ${pick("cat", "קטגוריה", q.cat, [["", "כל הקטגוריות"], ...Object.keys(dict).map(same)])}
+          ${q.cat ? pick("sub", "תת-קטגוריה", q.sub, [["", "הכול"], ...subs.concat(subs.includes("כללי") ? [] : ["כללי"]).map(same)]) : ""}
+          <label class="frow fcheck"><span>כולל תנועות הוניות</span><span class="switch"><input type="checkbox" data-q="withCapital" ${q.withCapital ? "checked" : ""}><span></span></span></label>
+        </div>
+        <div class="ffoot"><button class="btn primary" data-act="close-sheet">הצגת התוצאה: <span id="filterTotal">${money0(res.total)}</span></button>
+          ${isFiltered() ? `<button class="filter-reset" data-act="q-reset">איפוס</button>` : ""}</div>`;
     }
-    function openFilters() { openSheet(`${sheetHead("סינון")}<div id="filterBox">${filterHtml()}</div>`); }
+    function openFilters() { openSheet(`<h2 class="fhidden">סינון</h2><div id="filterBox">${filterHtml()}</div>`); }
     // after a change: the page behind is already redrawn; the open sheet is refreshed in place
     function refreshFilters(field) {
       const box = $("filterBox"); if (!sheetOpen || !box) return;
       if (field === "from" || field === "to") { $("filterTotal").innerHTML = money0(runQuery().total); return; }   // do not close the phone's month picker
+      const was = box.contains(document.activeElement) ? document.activeElement.dataset : {};
       keepSheetScroll(() => { box.innerHTML = filterHtml(); });
-      const el = field && box.querySelector(`[data-q="${field}"]`); if (el) el.focus({ preventScroll: true });
+      const el = field ? box.querySelector(`[data-q="${field}"]`)
+        : was.act === "q-set" ? box.querySelector(`[data-act="q-set"][data-v="${was.v}"]`) : was.act ? box.querySelector(".btn.primary") : null;
+      if (el) el.focus({ preventScroll: true });
     }
 
     function viewSearch() {
@@ -2069,6 +2117,8 @@
         ${st.totalInstallments > 1 ? `<div class="kv"><span>תשלומים</span><span>${st.currentInstallment}/${st.totalInstallments} · סה״כ ${money(tx.totalAmount)}</span></div>
           <div class="kv"><span>נשאר לשלם</span><span>${money(st.remainingAmount)}</span></div>` : ""}
         ${tx.recurringGroupId ? `<div class="kv"><span>סדרה חוזרת</span><span>כל חודש</span></div>` : ""}
+        ${(biz => biz.length === 1 ? `<div class="kv"><span>בית עסק</span><span>${esc(biz[0].n)}</span></div>`
+          : biz.length ? `<div class="field-label">בתי עסק</div>${biz.map(e => `<div class="kv"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(e.n)}</span><span style="flex:none">${money(Number(e.a) || 0)}</span></div>`).join("")}` : "")(merchantsOf({ tx, stats: st }, y, m))}
         ${tx.note ? `<div class="kv"><span>הערה</span><span>${esc(tx.note)}</span></div>` : ""}
         ${tx.source ? `<div class="kv"><span>מקור</span><span class="small">${tx.source.startsWith("card_import") ? "ייבוא דפי אשראי" : tx.source === "mobile" ? "נרשם בטלפון" : esc(tx.source)}</span></div>` : ""}
         ${canEdit() ? `<div style="margin-top:16px"><button class="btn primary" data-act="edit" data-id="${esc(id)}">עריכה</button>
